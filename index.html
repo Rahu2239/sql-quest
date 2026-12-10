@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL QUEST — SQLを実地で学ぶ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #10131a;
+    --panel: #161b24;
+    --panel-alt: #1b2230;
+    --panel-raised: #1f2734;
+    --border: #2b3242;
+    --border-soft: #232a38;
+    --text: #e7e4da;
+    --text-dim: #8991a3;
+    --text-faint: #5c6478;
+    --amber: #e3a53d;
+    --amber-dim: #6b5327;
+    --teal: #55b8a3;
+    --teal-dim: #234942;
+    --red: #e2604f;
+    --red-dim: #4a2a26;
+    --sans: 'IBM Plex Sans', 'IBM Plex Sans JP', -apple-system, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  ::selection{ background: var(--amber-dim); color: var(--text); }
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 16px;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    flex-wrap: wrap;
+  }
+  .brand{ display:flex; align-items:baseline; gap:10px; }
+  .brand .mark{
+    font-family: var(--mono);
+    font-weight:600;
+    font-size: 17px;
+    letter-spacing: 0.02em;
+    color: var(--amber);
+  }
+  .brand .mark::before{ content:"› "; color: var(--text-faint); }
+  .brand .tag{ font-size: 12.5px; color: var(--text-faint); font-family: var(--mono); }
+
+  .header-right{ display:flex; align-items:center; gap: 18px; flex-wrap: wrap; }
+
+  .xp-block{ display:flex; align-items:center; gap:10px; }
+  .xp-label{ font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); white-space:nowrap; }
+  .xp-bar{
+    width: 130px; height: 6px; border-radius: 3px;
+    background: var(--panel-alt); border: 1px solid var(--border);
+    overflow:hidden;
+  }
+  .xp-fill{
+    height:100%; background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    width:0%; transition: width .5s ease;
+  }
+
+  .lang-toggle{
+    display:flex; border: 1px solid var(--border); border-radius:6px; overflow:hidden;
+    font-family: var(--mono); font-size: 12.5px;
+  }
+  .lang-toggle button{
+    background: var(--panel-alt); color: var(--text-dim); border:none; padding:6px 12px;
+    cursor:pointer; transition: background .15s, color .15s;
+  }
+  .lang-toggle button.active{ background: var(--amber-dim); color: var(--amber); }
+  .lang-toggle button:hover:not(.active){ color: var(--text); }
+
+  .streak-block{
+    display:flex; align-items:center; gap:6px; font-family: var(--mono); font-size: 12.5px;
+    color: var(--text-dim); white-space:nowrap;
+  }
+  .streak-flame{ color: var(--amber); }
+
+  #cheatsheet-btn{
+    background: transparent; border: 1px solid var(--border); color: var(--text-dim);
+    font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor:pointer;
+  }
+  #cheatsheet-btn:hover{ border-color: var(--amber-dim); color: var(--amber); }
+
+  /* ---------- layout ---------- */
+  #app{
+    display:grid;
+    grid-template-columns: 272px 1fr;
+    max-width: 1180px;
+    margin: 0 auto;
+    min-height: calc(100vh - 58px);
+  }
+  @media (max-width: 800px){
+    #app{ grid-template-columns: 1fr; }
+    #sidebar{ order: 1; border-right:none; border-bottom: 1px solid var(--border); }
+    #main{ order: 2; }
+  }
+
+  /* ---------- sidebar ---------- */
+  #sidebar{
+    border-right: 1px solid var(--border);
+    padding: 18px 0;
+  }
+  .sidebar-heading{
+    font-family: var(--mono); font-size: 11.5px; color: var(--text-faint);
+    padding: 0 18px 10px; letter-spacing: 0.03em;
+  }
+  .lesson-row{
+    display:flex; align-items:flex-start; gap:10px;
+    padding: 10px 18px;
+    border-left: 2px solid transparent;
+    cursor:pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .lesson-row:hover:not(.locked){ background: var(--panel-alt); }
+  .lesson-row.active{ background: var(--panel-alt); border-left-color: var(--amber); }
+  .lesson-row.locked{ cursor: not-allowed; opacity: .45; }
+
+  .node-col{ position:relative; width:24px; flex-shrink:0; display:flex; justify-content:center; }
+  .node-col::before{
+    content:''; position:absolute; left:50%; top:-11px; bottom:-11px; width:1px;
+    background: var(--border); transform: translateX(-50%); z-index:0;
+  }
+  .lesson-row:first-child .node-col::before{ top:50%; }
+  .lesson-row:last-child .node-col::before{ bottom:50%; }
+  .node-badge{
+    position:relative; z-index:1; width:22px; height:22px; border-radius:50%;
+    background: var(--panel-alt); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--mono); font-size: 11px; color: var(--text-faint); flex-shrink:0;
+  }
+  .node-badge.done{ background: var(--teal-dim); border-color: var(--teal); color: var(--teal); }
+  .node-badge.active{ background: var(--amber-dim); border-color: var(--amber); color: var(--amber); box-shadow: 0 0 0 3px rgba(227,165,61,0.15); }
+  .lesson-meta .lesson-title{ font-size: 13.5px; font-weight:500; color: var(--text); }
+  .lesson-meta .lesson-kw{ font-family: var(--mono); font-size: 11px; color: var(--text-faint); margin-top:2px; }
+
+  .sidebar-divider{ height:1px; background: var(--border-soft); margin: 14px 18px; }
+  .random-row{
+    display:flex; align-items:center; gap:10px; padding: 10px 18px; cursor:pointer;
+    border-left: 2px solid transparent; transition: background .12s, border-color .12s;
+  }
+  .random-row:hover{ background: var(--panel-alt); }
+  .random-row.active{ background: var(--panel-alt); border-left-color: var(--amber); }
+  .random-row .dice{ font-size:15px; width:22px; text-align:center; flex-shrink:0; }
+  .random-row .label{ font-size: 13.5px; font-weight:500; color: var(--text); }
+
+  #reset-btn{
+    margin: 18px 18px 0; width: calc(100% - 36px);
+    background: transparent; border: 1px solid var(--border-soft); color: var(--text-faint);
+    font-family: var(--mono); font-size: 11.5px; padding: 8px; border-radius:5px; cursor:pointer;
+  }
+  #reset-btn:hover{ border-color: var(--red); color: var(--red); }
+
+  .topic-tag{
+    display:inline-block; font-family: var(--mono); font-size: 11px; color: var(--amber);
+    background: var(--amber-dim); border-radius: 10px; padding: 2px 9px; margin-bottom:8px;
+  }
+  .rp-controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .rp-count-group{ display:flex; gap:6px; }
+  .rp-count-btn{
+    font-family: var(--mono); font-size:12px; padding: 5px 10px; border-radius:5px; cursor:pointer;
+    background: var(--panel-raised); border:1px solid var(--border); color: var(--text-dim);
+  }
+  .rp-count-btn.active{ background: var(--amber-dim); border-color: var(--amber-dim); color: var(--amber); }
+  .rp-count-btn:hover:not(.active){ border-color: var(--amber-dim); color: var(--amber); }
+
+  /* ---------- main ---------- */
+  #main{ padding: 26px 28px 60px; min-width:0; }
+  .lesson-head{ margin-bottom: 22px; }
+  .lesson-head .eyebrow{ font-family: var(--mono); font-size:12px; color: var(--text-faint); }
+  .lesson-head h1{ font-size: 24px; margin: 4px 0 0; font-weight:600; }
+
+  .block{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .block h3{
+    margin:0 0 8px; font-size: 12.5px; font-family: var(--mono);
+    color: var(--amber); font-weight:600; letter-spacing: 0.02em;
+  }
+  .block p{ margin: 0 0 8px; font-size: 14.5px; color: var(--text); }
+  .block p:last-child{ margin-bottom:0; }
+  .block code, .inline-code{
+    font-family: var(--mono); background: var(--panel-alt); border:1px solid var(--border-soft);
+    padding: 1px 5px; border-radius:4px; font-size: 13px; color: var(--teal);
+  }
+
+  .example-sql{
+    font-family: var(--mono); font-size: 13.5px; background: var(--panel-alt);
+    border:1px solid var(--border-soft); border-radius:6px; padding: 10px 12px;
+    white-space: pre-wrap; margin: 8px 0; color: var(--text);
+  }
+  .example-sql .kw{ color: var(--amber); }
+  .run-example-btn{
+    background: var(--panel-raised); color: var(--text-dim); border:1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: 5px; cursor:pointer;
+  }
+  .run-example-btn:hover{ color: var(--amber); border-color: var(--amber-dim); }
+
+  /* ---------- challenge cards ---------- */
+  .challenge{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .challenge-head{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-soft);
+    background: var(--panel-alt);
+  }
+  .challenge-head .ch-title{ font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); }
+  .ch-status{
+    font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    border: 1px solid var(--border-soft); color: var(--text-faint);
+  }
+  .ch-status.solved{ color: var(--teal); border-color: var(--teal-dim); background: var(--teal-dim); }
+
+  .challenge-body{ padding: 14px 16px 16px; }
+  .challenge-prompt{ font-size: 14.5px; margin: 0 0 10px; color: var(--text); }
+
+  textarea.sql-input{
+    width:100%; min-height: 64px; resize: vertical;
+    background: #0c0e13; color: var(--text); border: 1px solid var(--border);
+    border-radius:6px; font-family: var(--mono); font-size: 13.5px; padding: 10px 12px;
+    outline:none;
+  }
+  textarea.sql-input:focus{ border-color: var(--amber-dim); }
+
+  .challenge-controls{ display:flex; gap:8px; margin-top:10px; flex-wrap: wrap; }
+  .btn{
+    font-family: var(--mono); font-size: 12.5px; padding: 7px 14px; border-radius: 5px;
+    cursor:pointer; border:1px solid var(--border); background: var(--panel-raised); color: var(--text);
+  }
+  .btn:hover{ border-color: var(--amber-dim); color: var(--amber); }
+  .btn.primary{ background: var(--amber-dim); border-color: var(--amber-dim); color: var(--amber); }
+  .btn.primary:hover{ background: var(--amber); color: #1a1305; }
+  .btn.ghost{ background: transparent; color: var(--text-faint); }
+  .btn.ghost:hover{ color: var(--text); border-color: var(--text-faint); }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .hint-box, .solution-box{
+    margin-top: 10px; font-size: 13.5px; padding: 9px 12px; border-radius:6px;
+    background: var(--panel-alt); border: 1px solid var(--border-soft); color: var(--text-dim);
+    display:none;
+  }
+  .hint-box.show, .solution-box.show{ display:block; }
+  .solution-box code{ color: var(--amber); }
+
+  .feedback{
+    margin-top: 12px; font-size: 13.5px; padding: 10px 12px; border-radius:6px;
+    display:none; border:1px solid transparent;
+  }
+  .feedback.show{ display:block; }
+  .feedback.ok{ background: var(--teal-dim); border-color: #2f6459; color: #bfeee3; }
+  .feedback.err{ background: var(--red-dim); border-color: #7a3c33; color: #f5c9c1; }
+
+  .check-list{ margin-top: 10px; display:flex; flex-direction:column; gap:5px; }
+  .check-item{
+    display:flex; align-items:center; gap:8px; font-family: var(--mono); font-size: 12px;
+    color: var(--text-faint);
+  }
+  .check-item .mark{ width:14px; text-align:center; flex-shrink:0; }
+  .check-item.pass{ color: #bfeee3; } .check-item.pass .mark{ color: var(--teal); }
+  .check-item.fail{ color: #f5c9c1; } .check-item.fail .mark{ color: var(--red); }
+  .check-item.pending{ color: var(--text-faint); }
+
+  /* ---------- cheat sheet drawer ---------- */
+  #cheatsheet-overlay{
+    position:fixed; inset:0; background: rgba(6,7,10,0.6); z-index: 40;
+    display:none;
+  }
+  #cheatsheet-overlay.show{ display:block; }
+  #cheatsheet-drawer{
+    position:fixed; top:0; right:0; bottom:0; width: min(380px, 92vw);
+    background: var(--panel); border-left: 1px solid var(--border);
+    z-index: 41; padding: 20px; overflow-y:auto;
+    transform: translateX(100%); transition: transform .22s ease;
+  }
+  #cheatsheet-drawer.show{ transform: translateX(0); }
+  .cheatsheet-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .cheatsheet-head h2{ font-size:15px; margin:0; font-family: var(--mono); color: var(--amber); }
+  #cheatsheet-close{
+    background:none; border:none; color: var(--text-faint); font-size:18px; cursor:pointer; line-height:1;
+  }
+  #cheatsheet-close:hover{ color: var(--text); }
+  .cs-entry{ margin-bottom: 16px; }
+  .cs-entry .cs-kw{ font-family: var(--mono); font-size:12.5px; color: var(--teal); margin-bottom:3px; }
+  .cs-entry .cs-syntax{
+    font-family: var(--mono); font-size:12.5px; background: var(--panel-alt);
+    border:1px solid var(--border-soft); border-radius:5px; padding:6px 9px; margin-bottom:4px; white-space:pre-wrap;
+  }
+  .cs-entry .cs-note{ font-size:12.5px; color: var(--text-dim); }
+
+  .result-table-wrap{ margin-top: 10px; overflow-x:auto; }
+  table.result-table{
+    border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 12.5px;
+  }
+  table.result-table th, table.result-table td{
+    border: 1px solid var(--border-soft); padding: 5px 9px; text-align:left; white-space:nowrap;
+  }
+  table.result-table th{ background: var(--panel-alt); color: var(--amber); font-weight:500; }
+  table.result-table td{ color: var(--text-dim); }
+  table.result-table td.null-val{ color: var(--text-faint); font-style: italic; }
+
+  .lesson-complete-banner{
+    background: var(--teal-dim); border: 1px solid #2f6459; color: #bfeee3;
+    padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-top: 6px; margin-bottom: 18px;
+  }
+
+  .loading-screen{
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
+    padding: 80px 20px; color: var(--text-faint); font-family: var(--mono); font-size: 13px;
+  }
+  .load-dot{ width:8px; height:8px; border-radius:50%; background: var(--amber); animation: pulse 1s infinite ease-in-out; }
+  @keyframes pulse{ 0%,100%{ opacity:.25; } 50%{ opacity:1; } }
+
+  footer{
+    text-align:center; padding: 22px; color: var(--text-faint); font-family: var(--mono); font-size: 11.5px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .xp-fill{ transition: none; }
+    .load-dot{ animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark">SQL QUEST</span>
+    <span class="tag" id="brand-tag">query the console. earn the row.</span>
+  </div>
+  <div class="header-right">
+    <div class="streak-block"><span class="streak-flame">🔥</span><span id="streak-label">0</span></div>
+    <div class="xp-block">
+      <span class="xp-label" id="xp-label">Lv.1 · 0 XP</span>
+      <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+    </div>
+    <button id="cheatsheet-btn">📋 <span id="cheatsheet-btn-label">チートシート</span></button>
+    <div class="lang-toggle">
+      <button id="lang-ja" class="active">日本語</button>
+      <button id="lang-en">EN</button>
+    </div>
+  </div>
+</header>
+
+<div id="app">
+  <nav id="sidebar"></nav>
+  <main id="main">
+    <div class="loading-screen">
+      <div class="load-dot"></div>
+      <div id="loading-text">SQLエンジンを読み込み中…</div>
+    </div>
+  </main>
+</div>
+
+<footer id="footer-text"></footer>
+
+<div id="cheatsheet-overlay"></div>
+<aside id="cheatsheet-drawer">
+  <div class="cheatsheet-head">
+    <h2 id="cheatsheet-title">SQL チートシート</h2>
+    <button id="cheatsheet-close">✕</button>
+  </div>
+  <div id="cheatsheet-body"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   UI STRINGS
+   ============================================================ */
+const UI = {
+  ja: {
+    tag: "コンソールに問いかけ、行を勝ち取れ。",
+    lvLabel: n => `Lv.${n.level} ・ ${n.xp} XP`,
+    lessons: "ミッション",
+    resetBtn: "進捗をリセット",
+    resetConfirm: "本当にすべての進捗をリセットしますか？この操作は元に戻せません。",
+    locked: "前のミッションをクリアすると解放されます",
+    why: "WHY — なぜ使うのか",
+    how: "HOW — 書き方",
+    example: "EXAMPLE — お手本",
+    runExample: "実行してみる",
+    challenge: n => `課題 ${n}`,
+    run: "実行",
+    hintShow: "ヒントを見る",
+    hintHide: "ヒントを隠す",
+    giveUp: "答えを見る",
+    solutionLabel: "模範解答:",
+    placeholder: "ここにSQL文を書いて「実行」を押してください…",
+    solved: "クリア済み",
+    unsolved: "未クリア",
+    correct: "正解です。データが期待通りに絞り込めています。",
+    wrongButRan: "クエリは実行できましたが、期待した結果と一致しません。下の結果を見比べてみましょう。",
+    sqlError: "SQLエラー: ",
+    noResult: "（0行）",
+    yourRows: n => `あなたの結果: ${n}行`,
+    lessonComplete: "🎉 このミッションの課題をすべてクリアしました。次のミッションが解放されました。",
+    allComplete: "🏁 全ミッションをクリアしました。お疲れ様でした — あなたはもうSELECT文だけの初心者ではありません。",
+    loadError: "SQLエンジンの読み込みに失敗しました。ネットワーク接続を確認してページを再読み込みしてください。",
+    footer: "SQL QUEST — sql.jsによるブラウザ内SQLite。すべての操作はこの端末内で完結します。",
+    streakLabel: n => `${n}日連続`,
+    cheatsheetBtn: "チートシート",
+    cheatsheetTitle: "SQL チートシート",
+    checkRun: "エラーなく実行できた",
+    checkRows: "行数が正しい",
+    checkCols: "列名が正しい（AS）",
+    checkData: "データの内容が正しい",
+    checkPending: "未実行",
+    checkSkipped: "スキップ",
+    randomPracticeNav: "ランダム演習",
+    randomPracticeTitle: "🎲 ランダム演習",
+    randomPracticeDesc: n => `全14ミッション・147問の中から、ランダムに${n}問を出題します。トピックはバラバラなので、これまでに学んだ内容の総復習にどうぞ。`,
+    randomPracticeCountLabel: "出題数：",
+    reshuffleBtn: "🔀 シャッフルし直す",
+    fromLesson: title => `出題元：${title}`
+  },
+  en: {
+    tag: "query the console. earn the row.",
+    lvLabel: n => `Lv.${n.level} · ${n.xp} XP`,
+    lessons: "MISSIONS",
+    resetBtn: "Reset progress",
+    resetConfirm: "Reset all progress? This cannot be undone.",
+    locked: "Clear the previous mission to unlock this one",
+    why: "WHY — the idea",
+    how: "HOW — the syntax",
+    example: "EXAMPLE",
+    runExample: "Run this example",
+    challenge: n => `Challenge ${n}`,
+    run: "Run",
+    hintShow: "Show hint",
+    hintHide: "Hide hint",
+    giveUp: "Reveal solution",
+    solutionLabel: "Solution:",
+    placeholder: "Write your SQL here, then press Run…",
+    solved: "Solved",
+    unsolved: "Not solved",
+    correct: "Correct — your query returns exactly what was asked for.",
+    wrongButRan: "The query ran, but the result doesn't match what's expected yet. Compare it below.",
+    sqlError: "SQL error: ",
+    noResult: "(0 rows)",
+    yourRows: n => `Your result: ${n} row(s)`,
+    lessonComplete: "🎉 All challenges in this mission are clear. The next mission is unlocked.",
+    allComplete: "🏁 You've cleared every mission. You're well past SELECT-only territory now.",
+    loadError: "Couldn't load the SQL engine. Check your connection and reload the page.",
+    footer: "SQL QUEST — SQLite running in-browser via sql.js. Nothing leaves this tab.",
+    streakLabel: n => `${n} day streak`,
+    cheatsheetBtn: "Cheat sheet",
+    cheatsheetTitle: "SQL Cheat Sheet",
+    checkRun: "Ran without error",
+    checkRows: "Row count matches",
+    checkCols: "Column names match (AS)",
+    checkData: "Data matches expected",
+    checkPending: "not run yet",
+    checkSkipped: "skipped",
+    randomPracticeNav: "Random Practice",
+    randomPracticeTitle: "🎲 Random Practice",
+    randomPracticeDesc: n => `${n} questions pulled at random from all 14 missions (147 questions total). Topics are mixed — good for reviewing everything you've learned so far.`,
+    randomPracticeCountLabel: "Question count:",
+    reshuffleBtn: "🔀 Reshuffle",
+    fromLesson: title => `From: ${title}`
+  }
+};
+
+/* ============================================================
+   CHEAT SHEET CONTENT
+   ============================================================ */
+const CHEATSHEET = [
+  { kw:'SELECT / AS', syntax:'SELECT col1, col2 FROM table;\nSELECT col AS alias FROM table;',
+    note:{ja:'列を取り出す。AS はその場限りの別名。', en:'Pull out columns. AS renames the output only.'} },
+  { kw:'WHERE', syntax:"WHERE col = value\nWHERE col > value\nWHERE NOT col = value",
+    note:{ja:'条件に合う行だけ残す。', en:'Keep only rows matching a condition.'} },
+  { kw:'AND / OR / NOT', syntax:'WHERE a AND b\nWHERE a OR b\nWHERE NOT a',
+    note:{ja:'条件を組み合わせる／反転する。', en:'Combine or invert conditions.'} },
+  { kw:'IN / BETWEEN / LIKE', syntax:"WHERE col IN (v1, v2)\nWHERE col BETWEEN a AND b\nWHERE col LIKE 'a%'",
+    note:{ja:'リスト一致／範囲／文字列パターン一致。', en:'List match / inclusive range / text pattern match.'} },
+  { kw:'ORDER BY / LIMIT', syntax:'ORDER BY col DESC\nORDER BY col ASC\nLIMIT n',
+    note:{ja:'並べ替えと件数制限。', en:'Sort results and cap the row count.'} },
+  { kw:'IS NULL / DISTINCT', syntax:'WHERE col IS NULL\nWHERE col IS NOT NULL\nSELECT DISTINCT col FROM table;',
+    note:{ja:'NULLの判定は = ではなく IS。DISTINCTで重複除去。', en:'Test NULL with IS, never =. DISTINCT removes duplicates.'} },
+  { kw:'COUNT / SUM / AVG', syntax:'SELECT COUNT(*) FROM table;\nSELECT SUM(col), AVG(col) FROM table;',
+    note:{ja:'多くの行を1つの数字にまとめる。', en:'Collapse many rows into one number.'} },
+  { kw:'GROUP BY / HAVING', syntax:'SELECT col, COUNT(*) FROM table GROUP BY col;\n... GROUP BY col HAVING COUNT(*) > n;',
+    note:{ja:'値ごとに集計。HAVINGは集計後の条件。', en:'Aggregate per group. HAVING filters after grouping.'} },
+  { kw:'JOIN / LEFT JOIN', syntax:'FROM a INNER JOIN b ON a.id = b.a_id\nFROM a LEFT JOIN b ON a.id = b.a_id',
+    note:{ja:'INNERは両方一致のみ。LEFTは左側を全部残す。', en:'INNER keeps only matches. LEFT keeps every left-side row.'} },
+  { kw:'Subquery', syntax:'WHERE col IN (SELECT col FROM other WHERE ...)',
+    note:{ja:'SELECT文の中に別のSELECT文を入れ子にする。', en:'Nest one SELECT inside another.'} }
+];
+
+/* ============================================================
+   SCHEMA + SEED DATA  (an indie game-store catalog)
+   ============================================================ */
+const SCHEMA_SQL = `
+CREATE TABLE players (
+  id INTEGER PRIMARY KEY,
+  username TEXT,
+  country TEXT,
+  level INTEGER,
+  joined_date TEXT
+);
+CREATE TABLE games (
+  id INTEGER PRIMARY KEY,
+  title TEXT,
+  genre TEXT,
+  price REAL,
+  release_year INTEGER,
+  rating REAL
+);
+CREATE TABLE purchases (
+  id INTEGER PRIMARY KEY,
+  player_id INTEGER,
+  game_id INTEGER,
+  purchase_date TEXT,
+  price_paid REAL
+);
+
+INSERT INTO players VALUES
+ (1,'Aki','Japan',12,'2023-01-15'),
+ (2,'Beto','Brazil',8,'2023-02-20'),
+ (3,'Chloe','France',15,'2022-11-05'),
+ (4,'Dae','Korea',5,'2023-05-10'),
+ (5,'Elin','Sweden',20,'2022-08-01'),
+ (6,'Faisal','Egypt',3,'2023-07-22'),
+ (7,'Grace','USA',11,'2023-03-14'),
+ (8,'Haru','Japan',9,NULL),
+ (9,'Ines','Spain',17,'2022-12-30'),
+ (10,'Jun','Japan',6,'2023-06-18');
+
+INSERT INTO games VALUES
+ (1,'Pixel Knights','Action',9.99,2021,4.5),
+ (2,'Star Drift','Racing',14.99,2022,4.2),
+ (3,'Mystic Realms','RPG',19.99,2020,4.8),
+ (4,'Block Blitz','Puzzle',4.99,2023,4.0),
+ (5,'Shadow Ops','Action',24.99,2023,4.6),
+ (6,'Farm Tales','Simulation',12.99,2019,3.9),
+ (7,'Neon Runner','Action',7.99,2022,4.1),
+ (8,'Dungeon Deep','RPG',17.99,2021,4.7),
+ (9,'Kart Chaos','Racing',9.99,2023,4.3),
+ (10,'Word Weave','Puzzle',3.99,2022,3.8),
+ (11,'Galaxy Siege','Action',NULL,2024,NULL),
+ (12,'Chrono Isle','RPG',22.99,2024,NULL);
+
+INSERT INTO purchases VALUES
+ (1,1,1,'2023-01-16',9.99),
+ (2,1,3,'2023-02-01',19.99),
+ (3,2,2,'2023-02-21',14.99),
+ (4,3,3,'2022-11-06',19.99),
+ (5,3,5,'2023-04-01',24.99),
+ (6,4,4,'2023-05-11',4.99),
+ (7,4,9,'2023-06-01',9.99),
+ (8,5,6,'2022-08-02',12.99),
+ (9,5,8,'2022-09-15',17.99),
+ (10,5,3,'2022-10-10',19.99),
+ (12,7,1,'2023-03-15',9.99),
+ (13,7,5,'2023-03-20',24.99),
+ (14,8,10,'2023-04-05',3.99),
+ (15,9,8,'2023-01-02',17.99),
+ (16,9,2,'2023-01-10',14.99),
+ (17,10,4,'2023-06-19',4.99),
+ (18,2,9,'2023-08-01',9.99),
+ (19,3,7,'2023-08-15',7.99);
+`;
+
+const SCHEMA_NOTE = {
+  ja: "players（プレイヤー）・ games（ゲーム）・ purchases（購入履歴）の3つのテーブルを使います。",
+  en: "You'll use three tables: players, games, and purchases."
+};
+
+/* ============================================================
+   LESSON CONTENT
+   ============================================================ */
+const LESSONS = [
+{
+  id:'l1', keywords:'SELECT, AS',
+  title:{ja:'SELECT と 列の別名（AS）', en:'SELECT & Column Aliases'},
+  why:{
+    ja:'データベースは「表（テーブル）」の形でデータを持っています。SELECTは、その表から必要な列だけを取り出すための命令です。列が20個あるテーブルでも、欲しいのが2個だけなら、その2個だけを指定して取り出せます。ASは取り出した列に、その場限りの分かりやすい名前を付け直すためのものです。テーブル自体は変わりません。',
+    en:'A database stores data as tables. SELECT is the command that pulls out just the columns you need — if a table has 20 columns but you only care about 2, you name those 2 and get only those back. AS renames a column in the output only, for readability. It never changes the underlying table.'
+  },
+  how:{
+    ja:'基本形は SELECT 列名1, 列名2 FROM テーブル名; です。全部の列が欲しいときは SELECT * FROM テーブル名; と書きます。列名の後ろに AS 別名 を付けると、その列は結果の中でだけ別名で表示されます。',
+    en:'Basic form: SELECT col1, col2 FROM table;. Want every column? Use SELECT * FROM table;. Add AS alias after a column name to rename it in the result set only.'
+  },
+  example:{ sql:'SELECT title, price FROM games;', note:{ja:'games テーブルから title と price の2列だけを取り出します。', en:'Pulls just the title and price columns out of the games table.'} },
+  challenges:[
+    { id:'l1-c1', prompt:{ja:'players テーブルから username と country の2列を取得してください。', en:'Select the username and country columns from the players table.'},
+      starter:'SELECT ', reference:'SELECT username, country FROM players;',
+      hint:{ja:'SELECT 列名1, 列名2 FROM players; の形です。', en:'Form: SELECT col1, col2 FROM players;'} },
+    { id:'l1-c2', prompt:{ja:'games テーブルの全ての列を取得してください（* を使う）。', en:'Select every column from the games table using *.'},
+      starter:'SELECT ', reference:'SELECT * FROM games;',
+      hint:{ja:'アスタリスク * は「すべての列」を意味します。', en:'The asterisk * means "all columns".'} },
+    { id:'l1-c3', prompt:{ja:'games テーブルから title を game_title という名前に、price を cost という名前に変えて取得してください（AS を使用）。', en:'Select title renamed as game_title, and price renamed as cost, from games (use AS).'},
+      starter:'SELECT ', reference:'SELECT title AS game_title, price AS cost FROM games;', checkColumnNames:true,
+      hint:{ja:'title AS game_title, price AS cost のように、列名の直後に AS 新しい名前 を続けます。', en:'Write title AS game_title, price AS cost — AS immediately follows the column name.'} },
+    { id:'l1-c4', prompt:{ja:'players から username を player_name という名前に、level を lvl という名前に変えて取得してください（AS を使用）。', en:'Select username renamed as player_name, and level renamed as lvl, from players (use AS).'},
+      starter:'SELECT ', reference:'SELECT username AS player_name, level AS lvl FROM players;', checkColumnNames:true,
+      hint:{ja:'username AS player_name, level AS lvl のように書きます。', en:'Write username AS player_name, level AS lvl.'} },
+    { id:'l1-c5', prompt:{ja:'purchases テーブルの全ての列を取得してください。', en:'Select every column from the purchases table.'},
+      starter:'SELECT ', reference:'SELECT * FROM purchases;',
+      hint:{ja:'SELECT * FROM purchases; です。', en:'SELECT * FROM purchases;'} },
+    { id:'l1-c6', prompt:{ja:'games から title と、release_year を year という名前に変えて取得してください（AS を使用）。', en:'Select title, and release_year renamed as year, from games (use AS).'},
+      starter:'SELECT ', reference:'SELECT title, release_year AS year FROM games;', checkColumnNames:true,
+      hint:{ja:'title はそのまま、release_year だけ AS year を付けます。', en:'Leave title as-is; only release_year gets AS year.'} },
+    { id:'l1-c7', prompt:{ja:'players から id と username の2列を取得してください。', en:'Select the id and username columns from players.'},
+      starter:'SELECT ', reference:'SELECT id, username FROM players;',
+      hint:{ja:'SELECT id, username FROM players; です。', en:'SELECT id, username FROM players;'} },
+    { id:'l1-c8', prompt:{ja:'games から genre と、rating を score という名前に変えて取得してください（AS を使用）。', en:'Select genre, and rating renamed as score, from games (use AS).'},
+      starter:'SELECT ', reference:'SELECT genre, rating AS score FROM games;', checkColumnNames:true,
+      hint:{ja:'genre はそのまま、rating だけ AS score を付けます。', en:'Leave genre as-is; only rating gets AS score.'} },
+    { id:'l1-c9', prompt:{ja:'purchases から player_id と、price_paid を amount という名前に変えて取得してください（AS を使用）。', en:'Select player_id, and price_paid renamed as amount, from purchases (use AS).'},
+      starter:'SELECT ', reference:'SELECT player_id, price_paid AS amount FROM purchases;', checkColumnNames:true,
+      hint:{ja:'player_id はそのまま、price_paid だけ AS amount を付けます。', en:'Leave player_id as-is; only price_paid gets AS amount.'} },
+    { id:'l1-c10', prompt:{ja:'players から id と country の2列を取得してください。', en:'Select the id and country columns from players.'},
+      starter:'SELECT ', reference:'SELECT id, country FROM players;',
+      hint:{ja:'SELECT id, country FROM players; です。', en:'SELECT id, country FROM players;'} }
+  ]
+},
+{
+  id:'l2', keywords:'WHERE, AND/OR/NOT, IN, BETWEEN, LIKE',
+  title:{ja:'WHERE による絞り込み', en:'Filtering with WHERE'},
+  why:{
+    ja:'実際のテーブルは何百行、何千行もあります。ほとんどの場合、全部ではなく「条件に合う行だけ」が欲しいはずです。WHERE は、その条件をデータベースに問いかけるための仕組みです。「行の中身にこの質問をして、YESの行だけ残して」と指示していると考えると分かりやすいです。',
+    en:'Real tables have hundreds or thousands of rows. Most of the time you don\'t want all of them — you want the rows matching some condition. WHERE lets you ask that question of the data: "keep only the rows where this is true."'
+  },
+  how:{
+    ja:'SELECT ... FROM テーブル WHERE 条件; の形で使います。等しいかどうかは = 、比較は &gt; や &lt; を使います。複数条件を両方満たす行がほしいときは AND、どちらかでよければ OR、条件を反転させたいときは NOT を使います。IN (値1, 値2, ...) は「リストの中のどれかに一致する」、BETWEEN a AND b は「aからbの範囲内」、LIKE &#39;文字%&#39; は「その文字で始まる」といった文字列パターン一致に使います。',
+    en:'Form: SELECT ... FROM table WHERE condition;. Use = for equality, &gt;/&lt; for comparisons. Combine conditions with AND (both must be true) or OR (either is enough), and flip a condition with NOT. IN (v1, v2, ...) matches any value in a list, BETWEEN a AND b matches an inclusive range, and LIKE &#39;text%&#39; matches a text pattern (% is a wildcard).'
+  },
+  example:{ sql:"SELECT * FROM games WHERE price < 10;", note:{ja:'価格が10未満のゲームだけを表示します。', en:'Shows only games priced under 10.'} },
+  challenges:[
+    { id:'l2-c1', prompt:{ja:'genre が \'RPG\' であるゲームをすべて取得してください。', en:"Get all games where the genre is 'RPG'."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE genre = 'RPG';",
+      hint:{ja:'WHERE genre = \'RPG\' のように、文字列はシングルクォートで囲みます。', en:"WHERE genre = 'RPG' — text values go in single quotes."} },
+    { id:'l2-c2', prompt:{ja:'genre が \'Action\' で「ない」ゲームをすべて取得してください（NOT を使う）。', en:"Get all games that are NOT in the 'Action' genre (use NOT)."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE NOT genre = 'Action';",
+      hint:{ja:'NOT genre = \'Action\' のように条件全体の前、または列名の前に NOT を置きます。', en:"Place NOT right before the condition: NOT genre = 'Action'."} },
+    { id:'l2-c3', prompt:{ja:'genre が \'Action\' または \'Racing\' のゲームを、IN を使って取得してください。', en:"Get games whose genre is either 'Action' or 'Racing', using IN."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE genre IN ('Action','Racing');",
+      hint:{ja:'genre IN (\'Action\', \'Racing\') と書けます。', en:"Write genre IN ('Action', 'Racing')."} },
+    { id:'l2-c4', prompt:{ja:'level が 10 以上 20 以下の players を、BETWEEN を使って取得してください。', en:'Get players whose level is between 10 and 20 inclusive, using BETWEEN.'},
+      starter:'SELECT * FROM players WHERE ', reference:'SELECT * FROM players WHERE level BETWEEN 10 AND 20;',
+      hint:{ja:'level BETWEEN 10 AND 20 は「10以上20以下」という意味です（両端を含みます）。', en:'level BETWEEN 10 AND 20 includes both endpoints.'} },
+    { id:'l2-c5', prompt:{ja:'title が \'S\' で始まるゲームを、LIKE を使って取得してください。', en:"Get games whose title starts with the letter 'S', using LIKE."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE title LIKE 'S%';",
+      hint:{ja:'% は「任意の文字列（0文字以上）」を表すワイルドカードです。title LIKE \'S%\' で「Sで始まる」を意味します。', en:"% is a wildcard for any text. title LIKE 'S%' means 'starts with S'."} },
+    { id:'l2-c6', prompt:{ja:'price が 10 未満のゲームを取得してください。', en:'Get all games priced under 10.'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE price < 10;',
+      hint:{ja:'price < 10 です。', en:'price < 10.'} },
+    { id:'l2-c7', prompt:{ja:'country が \'Japan\' で、かつ level が 8 より大きい players を、AND を使って取得してください。', en:"Get players whose country is 'Japan' AND whose level is greater than 8, using AND."},
+      starter:'SELECT * FROM players WHERE ', reference:"SELECT * FROM players WHERE country = 'Japan' AND level > 8;",
+      hint:{ja:'country = \'Japan\' AND level > 8 のように、2つの条件を AND でつなぎます。', en:"country = 'Japan' AND level > 8 — join the two conditions with AND."} },
+    { id:'l2-c8', prompt:{ja:'genre が \'Puzzle\' または \'Simulation\' のゲームを、OR を使って取得してください。', en:"Get games whose genre is 'Puzzle' or 'Simulation', using OR."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE genre = 'Puzzle' OR genre = 'Simulation';",
+      hint:{ja:'genre = \'Puzzle\' OR genre = \'Simulation\' です。', en:"genre = 'Puzzle' OR genre = 'Simulation'."} },
+    { id:'l2-c9', prompt:{ja:'price が 10 から 20 の範囲に「ない」ゲームを、NOT BETWEEN を使って取得してください。', en:'Get games whose price is NOT between 10 and 20, using NOT BETWEEN.'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE price NOT BETWEEN 10 AND 20;',
+      hint:{ja:'BETWEEN の前に NOT を置くだけです：price NOT BETWEEN 10 AND 20。', en:'Just place NOT before BETWEEN: price NOT BETWEEN 10 AND 20.'} },
+    { id:'l2-c10', prompt:{ja:'title が \'s\' で「終わる」ゲームを、LIKE を使って取得してください。', en:"Get games whose title ends with 's', using LIKE."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE title LIKE '%s';",
+      hint:{ja:'% を先頭に置くと「〜で終わる」を表せます：title LIKE \'%s\'。', en:"Put % at the front for 'ends with': title LIKE '%s'."} },
+    { id:'l2-c11', prompt:{ja:'release_year が 2023 のゲームを取得してください。', en:'Get all games released in 2023.'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE release_year = 2023;',
+      hint:{ja:'release_year = 2023 です。', en:'release_year = 2023.'} },
+    { id:'l2-c12', prompt:{ja:'level が 15 以上の players を取得してください（>= を使用）。', en:'Get all players whose level is 15 or higher (use >=).'},
+      starter:'SELECT * FROM players WHERE ', reference:'SELECT * FROM players WHERE level >= 15;',
+      hint:{ja:'level >= 15 です。', en:'level >= 15.'} },
+    { id:'l2-c13', prompt:{ja:'genre が \'Action\' でなく（!=）、かつ price が 15 未満のゲームを取得してください。', en:"Get games whose genre is NOT 'Action' (!=) and whose price is under 15."},
+      starter:'SELECT * FROM games WHERE ', reference:"SELECT * FROM games WHERE genre != 'Action' AND price < 15;",
+      hint:{ja:'!= は「等しくない」を意味します：genre != \'Action\' AND price < 15。', en:"!= means 'not equal': genre != 'Action' AND price < 15."} },
+    { id:'l2-c14', prompt:{ja:'price_paid が 5 以下の purchases を取得してください（<= を使用）。', en:'Get purchases where price_paid is 5 or less (use <=).'},
+      starter:'SELECT * FROM purchases WHERE ', reference:'SELECT * FROM purchases WHERE price_paid <= 5;',
+      hint:{ja:'price_paid <= 5 です。', en:'price_paid <= 5.'} }
+  ]
+},
+{
+  id:'l3', keywords:'ORDER BY, ASC/DESC, LIMIT',
+  title:{ja:'ORDER BY と DESC、そして LIMIT', en:'ORDER BY, DESC/ASC, and LIMIT'},
+  why:{
+    ja:'テーブルの行は、保存された順番のまま返ってくるだけで、意味のある順序は保証されていません。「価格が高い順」「レベルが低い順」のように並べたいときは ORDER BY を使います。さらに、上位だけ・数件だけでいい場合は LIMIT で件数を絞れます。ランキングや「トップN」を作るときの基本です。',
+    en:'Rows come back in whatever order the database happens to store them — there\'s no guaranteed meaningful order. ORDER BY lets you sort by "highest price first" or "lowest level first". LIMIT then caps how many rows you get back, which is exactly how you build a ranking or a "top N" list.'
+  },
+  how:{
+    ja:'SELECT ... FROM テーブル ORDER BY 列名; で昇順（小さい順）に並びます。降順（大きい順）にしたいときは ORDER BY 列名 DESC; と書きます（明示的な昇順は ASC）。件数を絞るには最後に LIMIT 件数 を付けます。',
+    en:'SELECT ... FROM table ORDER BY column; sorts ascending (smallest first) by default. Add DESC for descending order (ASC is the explicit form of the default). Append LIMIT n at the end to cap the number of rows returned.'
+  },
+  example:{ sql:'SELECT title, price FROM games ORDER BY price DESC LIMIT 3;', note:{ja:'価格が高い順に並べ、上位3件だけを表示します。', en:'Sorts by price, highest first, and keeps only the top 3.'} },
+  challenges:[
+    { id:'l3-c1', prompt:{ja:'games を price の高い順（DESC）にすべて並べ替えて取得してください。', en:'List all games ordered by price, highest to lowest (DESC).'},
+      starter:'SELECT * FROM games ORDER BY ', reference:'SELECT * FROM games ORDER BY price DESC;', orderMatters:true,
+      hint:{ja:'ORDER BY price DESC を FROM games の後に付けます。', en:'Append ORDER BY price DESC after FROM games.'} },
+    { id:'l3-c2', prompt:{ja:'rating が NULL でないゲームの中から、rating が高い順に上位3件を取得してください。', en:'Among games with a non-null rating, get the top 3 by rating (highest first).'},
+      starter:'SELECT * FROM games WHERE rating IS NOT NULL ORDER BY ', reference:'SELECT * FROM games WHERE rating IS NOT NULL ORDER BY rating DESC LIMIT 3;', orderMatters:true,
+      hint:{ja:'WHERE rating IS NOT NULL で除外し、ORDER BY rating DESC LIMIT 3 で上位3件に絞ります。', en:'Filter with WHERE rating IS NOT NULL, then ORDER BY rating DESC LIMIT 3.'} },
+    { id:'l3-c3', prompt:{ja:'players を level の低い順（昇順）にすべて並べ替えて取得してください。', en:'List all players ordered by level, ascending (lowest first).'},
+      starter:'SELECT * FROM players ORDER BY ', reference:'SELECT * FROM players ORDER BY level ASC;', orderMatters:true,
+      hint:{ja:'ORDER BY level または ORDER BY level ASC（ASCは省略できます）。', en:'ORDER BY level, or explicitly ORDER BY level ASC (ASC is the default anyway).'} },
+    { id:'l3-c4', prompt:{ja:'players を country のアルファベット順に並べ替えて取得してください。', en:'List all players ordered alphabetically by country.'},
+      starter:'SELECT * FROM players ORDER BY ', reference:'SELECT * FROM players ORDER BY country;', orderMatters:true,
+      hint:{ja:'ORDER BY country です。文字列も同じ書き方で並べ替えられます。', en:'ORDER BY country — text columns sort the same way numbers do.'} },
+    { id:'l3-c5', prompt:{ja:'games を release_year の古い順に、同じ年の中では price の高い順に並べ替えてください（複数列の ORDER BY）。', en:'Order games by release_year ascending, then by price descending within the same year (multi-column ORDER BY).'},
+      starter:'SELECT * FROM games ORDER BY ', reference:'SELECT * FROM games ORDER BY release_year ASC, price DESC;', orderMatters:true,
+      hint:{ja:'ORDER BY release_year ASC, price DESC のように、カンマで区切って複数列を指定できます。', en:'ORDER BY release_year ASC, price DESC — separate multiple sort keys with a comma.'} },
+    { id:'l3-c6', prompt:{ja:'price が NULL でないゲームの中で、最も安い1本だけを取得してください。', en:'Among games with a non-null price, get just the single cheapest one.'},
+      starter:'SELECT * FROM games WHERE price IS NOT NULL ORDER BY ', reference:'SELECT * FROM games WHERE price IS NOT NULL ORDER BY price ASC LIMIT 1;', orderMatters:true,
+      hint:{ja:'ORDER BY price ASC LIMIT 1 で、最も安い1件だけに絞れます。', en:'ORDER BY price ASC LIMIT 1 narrows it to just the cheapest row.'} },
+    { id:'l3-c7', prompt:{ja:'purchases を purchase_date の古い順に並べ替えて取得してください。', en:'List all purchases ordered by purchase_date, oldest first.'},
+      starter:'SELECT * FROM purchases ORDER BY ', reference:'SELECT * FROM purchases ORDER BY purchase_date ASC;', orderMatters:true,
+      hint:{ja:'日付もテキストとして辞書順に並ぶので、ORDER BY purchase_date ASC でそのまま古い順になります。', en:'Dates sort correctly as text in this format — ORDER BY purchase_date ASC gives oldest first.'} },
+    { id:'l3-c8', prompt:{ja:'players を username の逆アルファベット順（降順）に並べ替えて取得してください。', en:'List all players ordered by username in reverse alphabetical order (descending).'},
+      starter:'SELECT * FROM players ORDER BY ', reference:'SELECT * FROM players ORDER BY username DESC;', orderMatters:true,
+      hint:{ja:'ORDER BY username DESC です。', en:'ORDER BY username DESC.'} },
+    { id:'l3-c9', prompt:{ja:'price_paid が高い順に、上位5件の purchases だけを取得してください。', en:'Get the top 5 purchases by price_paid, highest first.'},
+      starter:'SELECT * FROM purchases ORDER BY ', reference:'SELECT * FROM purchases ORDER BY price_paid DESC LIMIT 5;', orderMatters:true,
+      hint:{ja:'ORDER BY price_paid DESC LIMIT 5 です。', en:'ORDER BY price_paid DESC LIMIT 5.'} },
+    { id:'l3-c10', prompt:{ja:'games を title のアルファベット順に並べ替えて取得してください。', en:'List all games ordered alphabetically by title.'},
+      starter:'SELECT * FROM games ORDER BY ', reference:'SELECT * FROM games ORDER BY title;', orderMatters:true,
+      hint:{ja:'ORDER BY title です（ASCは省略できます）。', en:'ORDER BY title (ASC is the default, so it can be omitted).'} }
+  ]
+},
+{
+  id:'l4', keywords:'IS NULL, IS NOT NULL, DISTINCT',
+  title:{ja:'NULL の扱いと DISTINCT', en:'Handling NULL and DISTINCT'},
+  why:{
+    ja:'NULL は「値が0」でも「空文字」でもなく、「値が分かっていない／存在しない」ことを表します。そのため = NULL という比較は動きません（NULLとの比較はすべて「不明」になってしまいます）。NULLかどうかを調べるには IS NULL / IS NOT NULL という専用の書き方が必要です。また、同じ値が何度も出てくる結果から重複を除いて「種類だけ」を知りたいときは DISTINCT を使います。',
+    en:'NULL means "unknown or missing" — it is not zero and not an empty string. Because of that, = NULL never works (any comparison with NULL is simply "unknown"). To test for NULL you need the dedicated IS NULL / IS NOT NULL syntax. Separately, when a result has repeated values and you just want the distinct set of them, use DISTINCT.'
+  },
+  how:{
+    ja:'WHERE 列名 IS NULL は「その列が未設定の行」を、WHERE 列名 IS NOT NULL は「値が入っている行」を返します。SELECT DISTINCT 列名 FROM テーブル; は、その列に現れる値を重複なく一覧します。',
+    en:'WHERE column IS NULL returns rows where that column has no value; WHERE column IS NOT NULL returns rows where it does. SELECT DISTINCT column FROM table; lists the unique values that appear in that column, with duplicates removed.'
+  },
+  example:{ sql:'SELECT DISTINCT genre FROM games;', note:{ja:'games に登場するジャンルを重複なく一覧します。', en:'Lists each genre that appears in games, without repeats.'} },
+  challenges:[
+    { id:'l4-c1', prompt:{ja:'joined_date が記録されていない（NULLの）players を取得してください。', en:'Find the player(s) with no joined_date on record (IS NULL).'},
+      starter:'SELECT * FROM players WHERE ', reference:'SELECT * FROM players WHERE joined_date IS NULL;',
+      hint:{ja:'WHERE joined_date IS NULL — = NULL ではなく IS NULL と書くのがポイントです。', en:'WHERE joined_date IS NULL — remember, it\'s IS NULL, never = NULL.'} },
+    { id:'l4-c2', prompt:{ja:'rating がちゃんと記録されている（NULLでない）games を取得してください。', en:'Find all games that DO have a rating recorded (IS NOT NULL).'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE rating IS NOT NULL;',
+      hint:{ja:'WHERE rating IS NOT NULL です。', en:'WHERE rating IS NOT NULL.'} },
+    { id:'l4-c3', prompt:{ja:'games に登場する genre を重複なく一覧してください（DISTINCT）。', en:'List each distinct genre in the games table, without duplicates.'},
+      starter:'SELECT ', reference:'SELECT DISTINCT genre FROM games;',
+      hint:{ja:'SELECT DISTINCT genre FROM games; です。', en:'SELECT DISTINCT genre FROM games;'} },
+    { id:'l4-c4', prompt:{ja:'players に登場する country を重複なく一覧してください。', en:'List each distinct country in the players table, without duplicates.'},
+      starter:'SELECT ', reference:'SELECT DISTINCT country FROM players;',
+      hint:{ja:'SELECT DISTINCT country FROM players; です。', en:'SELECT DISTINCT country FROM players;'} },
+    { id:'l4-c5', prompt:{ja:'price がまだ決まっていない（NULLの）games を取得してください。', en:'Find games whose price is not yet set (NULL).'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE price IS NULL;',
+      hint:{ja:'WHERE price IS NULL です。', en:'WHERE price IS NULL.'} },
+    { id:'l4-c6', prompt:{ja:'games に登場する genre が何種類あるか、DISTINCT と COUNT を組み合わせて数えてください。', en:'Count how many distinct genres appear in games, combining DISTINCT with COUNT.'},
+      starter:'SELECT ', reference:'SELECT COUNT(DISTINCT genre) FROM games;',
+      hint:{ja:'COUNT(DISTINCT genre) のように、COUNT の中に DISTINCT を入れます。', en:'Put DISTINCT inside COUNT: COUNT(DISTINCT genre).'} },
+    { id:'l4-c7', prompt:{ja:'purchases に登場する price_paid の値を、重複なく一覧してください。', en:'List the distinct price_paid values that appear in purchases.'},
+      starter:'SELECT ', reference:'SELECT DISTINCT price_paid FROM purchases;',
+      hint:{ja:'SELECT DISTINCT price_paid FROM purchases; です。', en:'SELECT DISTINCT price_paid FROM purchases;'} },
+    { id:'l4-c8', prompt:{ja:'rating が未設定（NULL）の games を取得してください。', en:'Find games whose rating is NULL.'},
+      starter:'SELECT * FROM games WHERE ', reference:'SELECT * FROM games WHERE rating IS NULL;',
+      hint:{ja:'WHERE rating IS NULL です。', en:'WHERE rating IS NULL.'} },
+    { id:'l4-c9', prompt:{ja:'games に登場する release_year を重複なく一覧し、古い順に並べてください（DISTINCT と ORDER BY を組み合わせる）。', en:'List the distinct release_year values in games, ordered oldest first (combine DISTINCT with ORDER BY).'},
+      starter:'SELECT DISTINCT release_year FROM games ORDER BY ', reference:'SELECT DISTINCT release_year FROM games ORDER BY release_year;', orderMatters:true,
+      hint:{ja:'SELECT DISTINCT release_year FROM games ORDER BY release_year; です。', en:'SELECT DISTINCT release_year FROM games ORDER BY release_year;'} },
+    { id:'l4-c10', prompt:{ja:'joined_date が記録されている（NULLでない）players を取得してください。', en:'Find players whose joined_date is recorded (not NULL).'},
+      starter:'SELECT * FROM players WHERE ', reference:'SELECT * FROM players WHERE joined_date IS NOT NULL;',
+      hint:{ja:'WHERE joined_date IS NOT NULL です。', en:'WHERE joined_date IS NOT NULL.'} }
+  ]
+},
+{
+  id:'l5', keywords:'COUNT/SUM/AVG, GROUP BY, HAVING',
+  title:{ja:'集計関数と GROUP BY / HAVING', en:'Aggregates, GROUP BY & HAVING'},
+  why:{
+    ja:'集計関数は、たくさんの行を1つの数字にまとめます。「全部で何件？」は COUNT、「合計は？」は SUM、「平均は？」は AVG です。さらに GROUP BY を使うと、値ごとに小さなグループを作ってから、そのグループごとに集計できます。たとえば「ジャンルごとの本数」のように。HAVING は、そのグループ集計の「後」で条件を絞るためのもので、WHERE が個々の行に対する条件なのに対し、HAVING はグループ全体に対する条件です。',
+    en:'Aggregate functions collapse many rows into one number. COUNT(*) answers "how many rows?", SUM answers "what\'s the total?", AVG answers "what\'s the average?". GROUP BY buckets rows into groups sharing a value, so you can aggregate per group — "count of games per genre", for example. HAVING then filters those group results after aggregation, the way WHERE filters individual rows before it.'
+  },
+  how:{
+    ja:'SELECT COUNT(*) FROM テーブル; のように単体でも使えます。SELECT 列, COUNT(*) FROM テーブル GROUP BY 列; で「列の値ごとの件数」が得られます。GROUP BY の結果にさらに条件を付けたいときは HAVING 条件 を GROUP BY の後に続けます。',
+    en:'Use on its own: SELECT COUNT(*) FROM table;. With grouping: SELECT column, COUNT(*) FROM table GROUP BY column; gives a count per distinct value. Add HAVING condition after GROUP BY to filter those grouped results.'
+  },
+  example:{ sql:'SELECT genre, AVG(price) FROM games GROUP BY genre;', note:{ja:'ジャンルごとの平均価格を求めます。', en:'Finds the average price per genre.'} },
+  challenges:[
+    { id:'l5-c1', prompt:{ja:'games テーブルに登録されているゲームの総数を数えてください（COUNT）。', en:'Count how many games are in the games table (COUNT).'},
+      starter:'SELECT ', reference:'SELECT COUNT(*) FROM games;',
+      hint:{ja:'SELECT COUNT(*) FROM games; です。', en:'SELECT COUNT(*) FROM games;'} },
+    { id:'l5-c2', prompt:{ja:'games の価格（price）の平均値を求めてください（AVG）。', en:'Find the average price of all games (AVG).'},
+      starter:'SELECT ', reference:'SELECT AVG(price) FROM games;',
+      hint:{ja:'SELECT AVG(price) FROM games; です。NULLの行は自動的に無視されます。', en:'SELECT AVG(price) FROM games; — NULL rows are automatically ignored.'} },
+    { id:'l5-c3', prompt:{ja:'ジャンルごとに、そのジャンルに属するゲームの数を数えてください（GROUP BY）。', en:'For each genre, count how many games belong to it (GROUP BY).'},
+      starter:'SELECT genre, ', reference:'SELECT genre, COUNT(*) FROM games GROUP BY genre;',
+      hint:{ja:'SELECT genre, COUNT(*) FROM games GROUP BY genre; です。', en:'SELECT genre, COUNT(*) FROM games GROUP BY genre;'} },
+    { id:'l5-c4', prompt:{ja:'ゲーム数が2本より多いジャンルだけを、GROUP BY と HAVING を使って取得してください。', en:'Find genres that have more than 2 games, using GROUP BY and HAVING.'},
+      starter:'SELECT genre, COUNT(*) FROM games GROUP BY genre ', reference:'SELECT genre, COUNT(*) FROM games GROUP BY genre HAVING COUNT(*) > 2;',
+      hint:{ja:'GROUP BY genre の後に HAVING COUNT(*) > 2 を続けます。', en:'Append HAVING COUNT(*) > 2 after GROUP BY genre.'} },
+    { id:'l5-c5', prompt:{ja:'games の中で最も安い価格（MIN）と最も高い価格（MAX）を求めてください。', en:'Find the minimum and maximum game price (MIN and MAX).'},
+      starter:'SELECT ', reference:'SELECT MIN(price), MAX(price) FROM games;',
+      hint:{ja:'SELECT MIN(price), MAX(price) FROM games; です。', en:'SELECT MIN(price), MAX(price) FROM games;'} },
+    { id:'l5-c6', prompt:{ja:'purchases を player_id ごとにグループ化し、それぞれの合計支払額（SUM）を求めてください。', en:'Group purchases by player_id and find the total amount spent (SUM) per player.'},
+      starter:'SELECT player_id, ', reference:'SELECT player_id, SUM(price_paid) FROM purchases GROUP BY player_id;',
+      hint:{ja:'SELECT player_id, SUM(price_paid) FROM purchases GROUP BY player_id; です。', en:'SELECT player_id, SUM(price_paid) FROM purchases GROUP BY player_id;'} },
+    { id:'l5-c7', prompt:{ja:'games をジャンルごとにグループ化し、平均価格が12より高いジャンルだけを、HAVING と AVG を使って取得してください。', en:'Group games by genre and find genres whose average price is above 12, using HAVING with AVG.'},
+      starter:'SELECT genre, AVG(price) FROM games GROUP BY genre ', reference:'SELECT genre, AVG(price) FROM games GROUP BY genre HAVING AVG(price) > 12;',
+      hint:{ja:'HAVING は COUNT だけでなく AVG など他の集計関数にも使えます：HAVING AVG(price) > 12。', en:'HAVING works with any aggregate, not just COUNT: HAVING AVG(price) > 12.'} },
+    { id:'l5-c8', prompt:{ja:'purchases の総件数を数えてください。', en:'Count the total number of purchases.'},
+      starter:'SELECT ', reference:'SELECT COUNT(*) FROM purchases;',
+      hint:{ja:'SELECT COUNT(*) FROM purchases; です。', en:'SELECT COUNT(*) FROM purchases;'} },
+    { id:'l5-c9', prompt:{ja:'purchases の price_paid の合計（総売上）を求めてください。', en:'Find the total (SUM) of price_paid across all purchases.'},
+      starter:'SELECT ', reference:'SELECT SUM(price_paid) FROM purchases;',
+      hint:{ja:'SELECT SUM(price_paid) FROM purchases; です。', en:'SELECT SUM(price_paid) FROM purchases;'} },
+    { id:'l5-c10', prompt:{ja:'players の level の平均値を求めてください。', en:'Find the average player level.'},
+      starter:'SELECT ', reference:'SELECT AVG(level) FROM players;',
+      hint:{ja:'SELECT AVG(level) FROM players; です。', en:'SELECT AVG(level) FROM players;'} },
+    { id:'l5-c11', prompt:{ja:'purchases を game_id ごとにグループ化し、それぞれの購入件数を数えてください。', en:'Group purchases by game_id and count how many purchases each game has.'},
+      starter:'SELECT game_id, ', reference:'SELECT game_id, COUNT(*) FROM purchases GROUP BY game_id;',
+      hint:{ja:'SELECT game_id, COUNT(*) FROM purchases GROUP BY game_id; です。', en:'SELECT game_id, COUNT(*) FROM purchases GROUP BY game_id;'} }
+  ]
+},
+{
+  id:'l6', keywords:'JOIN, LEFT JOIN',
+  title:{ja:'JOIN で複数テーブルをつなぐ', en:'Joining Tables'},
+  why:{
+    ja:'データは無駄な重複を避けるために、複数のテーブルに分けて保存されるのが普通です。purchases（購入履歴）には player_id と game_id という「ID」だけが入っていて、プレイヤー名やゲーム名そのものは players・games テーブルにあります。JOIN は、その分かれたテーブルをIDでつなぎ直して「誰が何を買ったか」のような、意味のある情報として取り出すための仕組みです。',
+    en:'Data is normally split across tables to avoid duplicating information. The purchases table only stores IDs — player_id and game_id — while the actual usernames and titles live in players and games. JOIN reconnects those tables through matching IDs so you can see the combined, human-readable picture: which player bought which game.'
+  },
+  how:{
+    ja:'SELECT ... FROM テーブルA INNER JOIN テーブルB ON テーブルA.列 = テーブルB.列; という形で、一致する行同士をつなぎます。INNER JOIN は両方に一致する行があるものだけを返します。LEFT JOIN テーブルB ON ... は、左側（FROMで最初に書いたテーブル）の行を、一致がなくても全部残します（一致しない部分はNULLになります）。',
+    en:'Form: SELECT ... FROM tableA INNER JOIN tableB ON tableA.col = tableB.col;, matching rows where the condition holds. INNER JOIN keeps only rows that match on both sides. LEFT JOIN tableB ON ... instead keeps every row from the left (first-listed) table even when there\'s no match — the unmatched side comes back as NULL.'
+  },
+  example:{ sql:'SELECT players.username, purchases.price_paid\nFROM purchases\nINNER JOIN players ON purchases.player_id = players.id;',
+    note:{ja:'購入履歴に、誰が買ったかというプレイヤー名を結びつけます。', en:'Attaches the buyer\'s username to each purchase record.'} },
+  challenges:[
+    { id:'l6-c1', prompt:{ja:'purchases と players を player_id/id で結合し、purchases.id、players.username、purchases.price_paid を取得してください。', en:'Join purchases and players on player_id/id, selecting purchases.id, players.username, and purchases.price_paid.'},
+      starter:'SELECT purchases.id, players.username, purchases.price_paid\nFROM purchases\nINNER JOIN players ON ',
+      reference:'SELECT purchases.id, players.username, purchases.price_paid FROM purchases INNER JOIN players ON purchases.player_id = players.id;',
+      hint:{ja:'ON purchases.player_id = players.id が結合条件です。', en:'The join condition is ON purchases.player_id = players.id.'} },
+    { id:'l6-c2', prompt:{ja:'purchases と games を game_id/id で結合し、purchases.id、games.title、purchases.price_paid を取得してください。', en:'Join purchases and games on game_id/id, selecting purchases.id, games.title, and purchases.price_paid.'},
+      starter:'SELECT purchases.id, games.title, purchases.price_paid\nFROM purchases\nINNER JOIN games ON ',
+      reference:'SELECT purchases.id, games.title, purchases.price_paid FROM purchases INNER JOIN games ON purchases.game_id = games.id;',
+      hint:{ja:'ON purchases.game_id = games.id が結合条件です。', en:'The join condition is ON purchases.game_id = games.id.'} },
+    { id:'l6-c3', prompt:{ja:'LEFT JOIN を使って、games.title と purchases.id（AS purchase_id）を、一度も購入されていないゲームも含めてすべて取得してください。', en:'Using LEFT JOIN, list every game\'s title with any purchases.id (AS purchase_id), including games that have never been purchased.'},
+      starter:'SELECT games.title, purchases.id AS purchase_id\nFROM games\nLEFT JOIN purchases ON ',
+      reference:'SELECT games.title, purchases.id AS purchase_id FROM games LEFT JOIN purchases ON games.id = purchases.game_id;', checkColumnNames:true,
+      hint:{ja:'FROM games LEFT JOIN purchases ON games.id = purchases.game_id; とすると、購入がないゲームも purchase_id が NULL の状態で残ります。', en:'FROM games LEFT JOIN purchases ON games.id = purchases.game_id — unpurchased games survive with a NULL purchase_id.'} },
+    { id:'l6-c4', prompt:{ja:'players と purchases を結合し、players.country と purchases.price_paid を取得してください。', en:'Join players and purchases, selecting players.country and purchases.price_paid.'},
+      starter:'SELECT players.country, purchases.price_paid\nFROM players\nINNER JOIN purchases ON ',
+      reference:'SELECT players.country, purchases.price_paid FROM players INNER JOIN purchases ON players.id = purchases.player_id;',
+      hint:{ja:'ON players.id = purchases.player_id が結合条件です。', en:'The join condition is ON players.id = purchases.player_id.'} },
+    { id:'l6-c5', prompt:{ja:'purchases、players、games の3つを結合し、purchases.id、players.username、games.title を取得してください（3テーブルの結合）。', en:'Join purchases, players, and games together, selecting purchases.id, players.username, and games.title (a three-table join).'},
+      starter:'SELECT purchases.id, players.username, games.title\nFROM purchases\nINNER JOIN players ON purchases.player_id = players.id\nINNER JOIN games ON ',
+      reference:'SELECT purchases.id, players.username, games.title FROM purchases INNER JOIN players ON purchases.player_id = players.id INNER JOIN games ON purchases.game_id = games.id;',
+      hint:{ja:'INNER JOIN は何度でも重ねられます。2つ目の JOIN の条件は ON purchases.game_id = games.id です。', en:'You can chain INNER JOIN as many times as needed. The second join condition is ON purchases.game_id = games.id.'} },
+    { id:'l6-c6', prompt:{ja:'players を purchases に LEFT JOIN し、purchases.id が NULL（＝一度も購入していない）players の username だけを取得してください。', en:'LEFT JOIN players to purchases, then keep only the usernames where purchases.id is NULL (players who have never purchased anything).'},
+      starter:'SELECT players.username\nFROM players\nLEFT JOIN purchases ON players.id = purchases.player_id\nWHERE ',
+      reference:'SELECT players.username FROM players LEFT JOIN purchases ON players.id = purchases.player_id WHERE purchases.id IS NULL;',
+      hint:{ja:'LEFT JOIN で一致しなかった行は purchases.id が NULL になります。WHERE purchases.id IS NULL で、その行だけに絞れます。', en:'Unmatched rows from a LEFT JOIN have a NULL purchases.id. WHERE purchases.id IS NULL isolates exactly those rows.'} },
+    { id:'l6-c7', prompt:{ja:'games と purchases を結合し、games.title と purchases.purchase_date を取得してください。', en:'Join games and purchases, selecting games.title and purchases.purchase_date.'},
+      starter:'SELECT games.title, purchases.purchase_date\nFROM games\nINNER JOIN purchases ON ',
+      reference:'SELECT games.title, purchases.purchase_date FROM games INNER JOIN purchases ON games.id = purchases.game_id;',
+      hint:{ja:'ON games.id = purchases.game_id が結合条件です。', en:'The join condition is ON games.id = purchases.game_id.'} },
+    { id:'l6-c8', prompt:{ja:'players を purchases に LEFT JOIN し、username ごとに購入件数（COUNT(purchases.id)）を数えてください。0件のplayersも含めます。', en:"LEFT JOIN players to purchases and count purchases per username (COUNT(purchases.id)), including players with zero purchases."},
+      starter:'SELECT players.username, COUNT(purchases.id)\nFROM players\nLEFT JOIN purchases ON players.id = purchases.player_id\nGROUP BY ',
+      reference:'SELECT players.username, COUNT(purchases.id) FROM players LEFT JOIN purchases ON players.id = purchases.player_id GROUP BY players.username;',
+      hint:{ja:'COUNT(purchases.id) は一致する行がなければ 0 になります（COUNT(*) だと1になってしまうので注意）。GROUP BY players.username で締めます。', en:'COUNT(purchases.id) counts 0 when there is no match (unlike COUNT(*), which would count 1). Close with GROUP BY players.username.'} },
+    { id:'l6-c9', prompt:{ja:'games と purchases を結合し、genre が \'RPG\' の games.title と purchases.price_paid を取得してください（JOIN と WHERE の組み合わせ）。', en:"Join games and purchases, then filter to genre 'RPG', selecting games.title and purchases.price_paid (JOIN combined with WHERE)."},
+      starter:'SELECT games.title, purchases.price_paid\nFROM games\nINNER JOIN purchases ON games.id = purchases.game_id\nWHERE ',
+      reference:"SELECT games.title, purchases.price_paid FROM games INNER JOIN purchases ON games.id = purchases.game_id WHERE games.genre = 'RPG';",
+      hint:{ja:'JOIN で結合した後、WHERE games.genre = \'RPG\' で絞り込みます。', en:"After joining, filter with WHERE games.genre = 'RPG'."} },
+    { id:'l6-c10', prompt:{ja:'players、purchases、games の3つを結合し、country が \'Japan\' の players.username と games.title を取得してください。', en:"Join players, purchases, and games together, then filter to players from 'Japan', selecting players.username and games.title."},
+      starter:'SELECT players.username, games.title\nFROM players\nINNER JOIN purchases ON players.id = purchases.player_id\nINNER JOIN games ON purchases.game_id = games.id\nWHERE ',
+      reference:"SELECT players.username, games.title FROM players INNER JOIN purchases ON players.id = purchases.player_id INNER JOIN games ON purchases.game_id = games.id WHERE players.country = 'Japan';",
+      hint:{ja:'3つのテーブルを JOIN で結合してから、最後に WHERE players.country = \'Japan\' で絞り込みます。', en:"Join all three tables first, then filter at the end with WHERE players.country = 'Japan'."} }
+  ]
+},
+{
+  id:'l7', keywords:'Subqueries (nested SELECT)',
+  title:{ja:'サブクエリ（副問い合わせ）', en:'Subqueries'},
+  why:{
+    ja:'「別のクエリの結果」を条件として使いたい場面があります。たとえば「一度でも購入したことがあるプレイヤー」を知りたいとき、まず purchases から購入者のIDを求め、そのIDリストに含まれる players を探す、という2段階の問いが必要です。サブクエリは、SELECT文の中にもう1つ別のSELECT文を入れ子にすることで、この2段階の問いを1つの文で表現する方法です。',
+    en:'Sometimes you need the result of one query as a condition for another. To find "players who have ever bought a game," you first need the set of buyer IDs from purchases, then find the players whose id is in that set — a two-step question. A subquery lets you nest one SELECT inside another so that two-step question becomes a single statement.'
+  },
+  how:{
+    ja:'SELECT ... FROM テーブル WHERE 列 IN (SELECT 列 FROM 別テーブル WHERE 条件); のように、WHERE の後の括弧の中にもう1つSELECT文を書きます。IN の代わりに NOT IN（含まれない）や、単一の値を返すサブクエリなら = や &gt; も使えます。',
+    en:'Form: SELECT ... FROM table WHERE column IN (SELECT column FROM other_table WHERE condition);, with a full SELECT statement inside the parentheses. Use NOT IN for "does not appear in that set", or =/&gt;/&lt; when the subquery is guaranteed to return a single value.'
+  },
+  example:{ sql:'SELECT username FROM players\nWHERE id IN (SELECT player_id FROM purchases);',
+    note:{ja:'購入履歴に登場するIDを持つプレイヤーだけを取得します。', en:'Gets only the players whose id shows up in the purchases table.'} },
+  challenges:[
+    { id:'l7-c1', prompt:{ja:'一度でも購入したことがある players の username を、IN とサブクエリを使って取得してください。', en:'Find the usernames of players who have bought at least one game, using IN with a subquery.'},
+      starter:'SELECT username FROM players\nWHERE id IN (', reference:'SELECT username FROM players WHERE id IN (SELECT player_id FROM purchases);',
+      hint:{ja:'WHERE id IN (SELECT player_id FROM purchases) です。', en:'WHERE id IN (SELECT player_id FROM purchases)'} },
+    { id:'l7-c2', prompt:{ja:'一度も購入されたことがない games の title を、NOT IN とサブクエリを使って取得してください。', en:'Find the titles of games that have never been purchased, using NOT IN with a subquery.'},
+      starter:'SELECT title FROM games\nWHERE id NOT IN (', reference:'SELECT title FROM games WHERE id NOT IN (SELECT game_id FROM purchases);',
+      hint:{ja:'WHERE id NOT IN (SELECT game_id FROM purchases) です。', en:'WHERE id NOT IN (SELECT game_id FROM purchases)'} },
+    { id:'l7-c3', prompt:{ja:'players の平均レベルより高い level を持つ players の username を、サブクエリで平均を求めて取得してください。', en:'Find usernames of players whose level is above the average player level, using a subquery for the average.'},
+      starter:'SELECT username FROM players\nWHERE level > (', reference:'SELECT username FROM players WHERE level > (SELECT AVG(level) FROM players);',
+      hint:{ja:'WHERE level > (SELECT AVG(level) FROM players) です。', en:'WHERE level > (SELECT AVG(level) FROM players)'} },
+    { id:'l7-c4', prompt:{ja:'games の平均価格より高い価格の games の title を、サブクエリを使って取得してください。', en:'Find the titles of games priced above the average game price, using a subquery.'},
+      starter:'SELECT title FROM games\nWHERE price > (', reference:'SELECT title FROM games WHERE price > (SELECT AVG(price) FROM games);',
+      hint:{ja:'WHERE price > (SELECT AVG(price) FROM games) です。', en:'WHERE price > (SELECT AVG(price) FROM games)'} },
+    { id:'l7-c5', prompt:{ja:'\'Mystic Realms\' を購入したことがある players の username を、サブクエリを2段階入れ子にして取得してください（games → purchases → players）。', en:"Find the usernames of players who have purchased 'Mystic Realms', nesting subqueries two levels deep (games → purchases → players)."},
+      starter:'SELECT username FROM players\nWHERE id IN (\n  SELECT player_id FROM purchases\n  WHERE game_id IN (', reference:"SELECT username FROM players WHERE id IN (SELECT player_id FROM purchases WHERE game_id IN (SELECT id FROM games WHERE title = 'Mystic Realms'));",
+      hint:{ja:'内側から順に考えます：①タイトルからgame_idを探す→②そのgame_idを買ったplayer_idを探す→③そのidを持つplayersを探す。', en:'Work from the inside out: 1) find the game_id for the title, 2) find the player_ids who bought it, 3) find the players with those ids.'} },
+    { id:'l7-c6', prompt:{ja:'games の中で最も高い価格の games の title を、サブクエリで MAX を求めて取得してください。', en:'Find the title of the most expensive game, using a subquery with MAX.'},
+      starter:'SELECT title FROM games\nWHERE price = (', reference:'SELECT title FROM games WHERE price = (SELECT MAX(price) FROM games);',
+      hint:{ja:'WHERE price = (SELECT MAX(price) FROM games) です。単一の値を返すサブクエリなので = が使えます。', en:'WHERE price = (SELECT MAX(price) FROM games) — since the subquery returns a single value, = works here.'} },
+    { id:'l7-c7', prompt:{ja:'games の平均価格より安い games の title を、サブクエリを使って取得してください（l7-c4 の逆方向）。', en:'Find the titles of games priced below the average game price, using a subquery (the opposite direction of l7-c4).'},
+      starter:'SELECT title FROM games\nWHERE price < (', reference:'SELECT title FROM games WHERE price < (SELECT AVG(price) FROM games);',
+      hint:{ja:'WHERE price < (SELECT AVG(price) FROM games) です。', en:'WHERE price < (SELECT AVG(price) FROM games)'} },
+    { id:'l7-c8', prompt:{ja:'一度も購入したことがない players の username を、NOT IN とサブクエリを使って取得してください。', en:'Find the usernames of players who have never made a purchase, using NOT IN with a subquery.'},
+      starter:'SELECT username FROM players\nWHERE id NOT IN (', reference:'SELECT username FROM players WHERE id NOT IN (SELECT player_id FROM purchases);',
+      hint:{ja:'WHERE id NOT IN (SELECT player_id FROM purchases) です。', en:'WHERE id NOT IN (SELECT player_id FROM purchases)'} },
+    { id:'l7-c9', prompt:{ja:'games の中で最も安い価格の games の title を、サブクエリで MIN を求めて取得してください。', en:'Find the title of the cheapest game, using a subquery with MIN.'},
+      starter:'SELECT title FROM games\nWHERE price = (', reference:'SELECT title FROM games WHERE price = (SELECT MIN(price) FROM games);',
+      hint:{ja:'WHERE price = (SELECT MIN(price) FROM games) です。', en:'WHERE price = (SELECT MIN(price) FROM games)'} },
+    { id:'l7-c10', prompt:{ja:'level が最も高い player の purchases だけを、サブクエリを使って取得してください。', en:'Find the purchases made by the player with the highest level, using a subquery.'},
+      starter:'SELECT * FROM purchases\nWHERE player_id = (', reference:'SELECT * FROM purchases WHERE player_id = (SELECT id FROM players ORDER BY level DESC LIMIT 1);',
+      hint:{ja:'内側のサブクエリで level が最も高い player の id を1つ求め（ORDER BY level DESC LIMIT 1）、それを player_id と比較します。', en:'The inner subquery finds the single highest-level player\'s id (ORDER BY level DESC LIMIT 1), then you compare that to player_id.'} }
+  ]
+},
+{
+  id:'l8', keywords:'CASE WHEN ... THEN ... ELSE',
+  title:{ja:'CASE 式による条件分岐', en:'CASE Expressions'},
+  why:{
+    ja:'CASE は、SELECT の中に「もし〜なら〜」という条件分岐を直接書ける仕組みです。たとえば価格帯によって \'Budget\' や \'Premium\' のようなラベルを付けたいとき、本来なら別のプログラミング言語で後処理する必要がありますが、CASE を使えばSQL文の中だけで完結します。集計関数と組み合わせれば、「条件に合う行だけを数える／合計する」といった応用も可能になります。',
+    en:'CASE lets you write "if this, then that" logic directly inside a SELECT. Want to label games as \'Budget\' or \'Premium\' based on price? Normally that means post-processing in another language — CASE does it entirely inside the SQL statement. Combined with aggregates, it also enables "count or sum only the rows matching a condition" — a technique called conditional aggregation.'
+  },
+  how:{
+    ja:'基本形は CASE WHEN 条件1 THEN 結果1 WHEN 条件2 THEN 結果2 ELSE 結果3 END です。上から順に条件を評価し、最初に一致したものが使われます。ELSE はどの条件にも一致しなかった場合の値で、省略すると NULL になります。列名を1つだけ判定する場合は CASE 列名 WHEN 値1 THEN 結果1 ... END という簡略形も使えます。通常 AS で別名を付けて使います。',
+    en:'Basic form: CASE WHEN condition1 THEN result1 WHEN condition2 THEN result2 ELSE result3 END. Conditions are checked top to bottom; the first match wins. ELSE covers anything that matched nothing — omit it and unmatched rows get NULL. When checking one column against fixed values, there\'s also a shorthand: CASE column WHEN value1 THEN result1 ... END. Usually paired with AS to name the result.'
+  },
+  example:{ sql:"SELECT title,\n  CASE WHEN price < 10 THEN 'Budget' ELSE 'Premium' END AS price_tier\nFROM games;",
+    note:{ja:'価格が10未満なら\'Budget\'、それ以外は\'Premium\'というラベルを付けます。', en:"Labels each game 'Budget' if under 10, otherwise 'Premium'."} },
+  challenges:[
+    { id:'l8-c1', prompt:{ja:'games の title と、price_tier というラベルを取得してください。ラベルは price が NULL なら\'Unknown\'、10未満なら\'Budget\'、それ以外は\'Premium\'とします。', en:"Select each game's title and a price_tier label: 'Unknown' if price is NULL, 'Budget' if under 10, otherwise 'Premium'."},
+      starter:"SELECT title,\n  CASE WHEN price IS NULL THEN 'Unknown' WHEN price < 10 THEN 'Budget' ELSE ", reference:"SELECT title, CASE WHEN price IS NULL THEN 'Unknown' WHEN price < 10 THEN 'Budget' ELSE 'Premium' END AS price_tier FROM games;", checkColumnNames:true,
+      hint:{ja:'WHEN は上から順に評価されるので、先に IS NULL を判定してから price < 10 を判定します。', en:'WHEN conditions are checked top to bottom, so test IS NULL before price < 10.'} },
+    { id:'l8-c2', prompt:{ja:'players の username と、level に基づく tier というラベルを取得してください。8未満なら\'Beginner\'、15以下なら\'Intermediate\'、それ以外は\'Advanced\'とします。', en:"Select each player's username and a tier label based on level: 'Beginner' if under 8, 'Intermediate' if 15 or under, otherwise 'Advanced'."},
+      starter:"SELECT username,\n  CASE WHEN level < 8 THEN 'Beginner' WHEN level <= 15 THEN 'Intermediate' ELSE ", reference:"SELECT username, CASE WHEN level < 8 THEN 'Beginner' WHEN level <= 15 THEN 'Intermediate' ELSE 'Advanced' END AS tier FROM players;", checkColumnNames:true,
+      hint:{ja:'CASE WHEN level < 8 THEN \'Beginner\' WHEN level <= 15 THEN \'Intermediate\' ELSE \'Advanced\' END です。', en:"CASE WHEN level < 8 THEN 'Beginner' WHEN level <= 15 THEN 'Intermediate' ELSE 'Advanced' END."} },
+    { id:'l8-c3', prompt:{ja:'games の title と、rating の有無を示す rating_status（\'Has Rating\' または \'No Rating\'）を取得してください。', en:"Select each game's title and a rating_status label ('Has Rating' or 'No Rating') based on whether rating is set."},
+      starter:'SELECT title,\n  CASE WHEN rating IS NOT NULL THEN ', reference:"SELECT title, CASE WHEN rating IS NOT NULL THEN 'Has Rating' ELSE 'No Rating' END AS rating_status FROM games;", checkColumnNames:true,
+      hint:{ja:'CASE WHEN rating IS NOT NULL THEN \'Has Rating\' ELSE \'No Rating\' END です。', en:"CASE WHEN rating IS NOT NULL THEN 'Has Rating' ELSE 'No Rating' END."} },
+    { id:'l8-c4', prompt:{ja:'l8-c1 と同じ price_tier ラベルごとに、games の件数を数えてください（CASE と GROUP BY の組み合わせ）。', en:'Using the same price_tier label as l8-c1, count how many games fall into each tier (combine CASE with GROUP BY).'},
+      starter:"SELECT CASE WHEN price IS NULL THEN 'Unknown' WHEN price < 10 THEN 'Budget' ELSE 'Premium' END AS price_tier, COUNT(*)\nFROM games\nGROUP BY ", reference:"SELECT CASE WHEN price IS NULL THEN 'Unknown' WHEN price < 10 THEN 'Budget' ELSE 'Premium' END AS price_tier, COUNT(*) FROM games GROUP BY price_tier;",
+      hint:{ja:'SQLiteでは、SELECTで付けた別名（price_tier）をそのまま GROUP BY で使えます。', en:'SQLite lets you GROUP BY the alias you just defined in SELECT (price_tier).'} },
+    { id:'l8-c5', prompt:{ja:'purchases の id と、price_paid が20より高ければ\'Big Spender\'、そうでなければ\'Regular\'というラベル（spend_tier）を取得してください。', en:"Select each purchase's id and a spend_tier label: 'Big Spender' if price_paid is over 20, otherwise 'Regular'."},
+      starter:"SELECT id,\n  CASE WHEN price_paid > 20 THEN 'Big Spender' ELSE ", reference:"SELECT id, CASE WHEN price_paid > 20 THEN 'Big Spender' ELSE 'Regular' END AS spend_tier FROM purchases;", checkColumnNames:true,
+      hint:{ja:'CASE WHEN price_paid > 20 THEN \'Big Spender\' ELSE \'Regular\' END です。', en:"CASE WHEN price_paid > 20 THEN 'Big Spender' ELSE 'Regular' END."} },
+    { id:'l8-c6', prompt:{ja:'players の username と、country に基づく region ラベルを取得してください。\'Japan\'か\'Korea\'なら\'Asia\'、\'France\'・\'Sweden\'・\'Spain\'なら\'Europe\'、それ以外は\'Other\'とします（CASE の中で IN を使う）。', en:"Select each player's username and a region label: 'Asia' if country is 'Japan' or 'Korea', 'Europe' if 'France', 'Sweden', or 'Spain', otherwise 'Other' (use IN inside a CASE)."},
+      starter:"SELECT username,\n  CASE WHEN country IN ('Japan','Korea') THEN 'Asia' WHEN country IN ('France','Sweden','Spain') THEN 'Europe' ELSE ", reference:"SELECT username, CASE WHEN country IN ('Japan','Korea') THEN 'Asia' WHEN country IN ('France','Sweden','Spain') THEN 'Europe' ELSE 'Other' END AS region FROM players;", checkColumnNames:true,
+      hint:{ja:'各 WHEN の条件に IN (...) をそのまま使えます。', en:'Each WHEN condition can use IN (...) just like in a normal WHERE clause.'} },
+    { id:'l8-c7', prompt:{ja:'games の title と、release_year が2023以上なら\'New\'、それ以外は\'Older\'というラベル（era）を取得し、title のアルファベット順に並べてください。', en:"Select each game's title and an era label ('New' if release_year is 2023 or later, otherwise 'Older'), ordered alphabetically by title."},
+      starter:"SELECT title,\n  CASE WHEN release_year >= 2023 THEN 'New' ELSE 'Older' END AS era\nFROM games\nORDER BY ", reference:"SELECT title, CASE WHEN release_year >= 2023 THEN 'New' ELSE 'Older' END AS era FROM games ORDER BY title;", orderMatters:true, checkColumnNames:true,
+      hint:{ja:'CASE 式全体の後に ORDER BY title を続けます。', en:'Add ORDER BY title after the full CASE expression.'} },
+    { id:'l8-c8', prompt:{ja:'games の title と splurge_label を取得してください。price が20より高い場合だけ\'Splurge\'を返し、それ以外は ELSE を書かずに NULL のままにしてください。', en:"Select each game's title and a splurge_label — only return 'Splurge' when price is over 20; leave every other row as NULL by omitting ELSE."},
+      starter:"SELECT title,\n  CASE WHEN price > 20 THEN 'Splurge' END AS splurge_label\nFROM ", reference:"SELECT title, CASE WHEN price > 20 THEN 'Splurge' END AS splurge_label FROM games;", checkColumnNames:true,
+      hint:{ja:'ELSE を書かなければ、一致しなかった行は自動的に NULL になります。', en:'Without an ELSE, unmatched rows automatically become NULL.'} },
+    { id:'l8-c9', prompt:{ja:'games の title と category を取得してください。簡略形の CASE genre WHEN ... 構文を使い、genre が \'RPG\' なら\'Fantasy Game\'、それ以外は\'Other\'とします。', en:"Select each game's title and a category, using the shorthand CASE genre WHEN ... syntax: 'Fantasy Game' if genre is 'RPG', otherwise 'Other'."},
+      starter:"SELECT title,\n  CASE genre WHEN 'RPG' THEN 'Fantasy Game' ELSE ", reference:"SELECT title, CASE genre WHEN 'RPG' THEN 'Fantasy Game' ELSE 'Other' END AS category FROM games;", checkColumnNames:true,
+      hint:{ja:'CASE genre WHEN \'RPG\' THEN \'Fantasy Game\' ELSE \'Other\' END のように、列名を CASE の直後に1回だけ書きます。', en:"CASE genre WHEN 'RPG' THEN 'Fantasy Game' ELSE 'Other' END — the column name goes right after CASE, once."} },
+    { id:'l8-c10', prompt:{ja:'price_paid が20より高い purchases が何件あるか、CASE を SUM の中に入れて数えてください（条件付き集計）。', en:'Count how many purchases have price_paid over 20 by putting a CASE inside SUM (a technique called conditional aggregation).'},
+      starter:'SELECT SUM(CASE WHEN price_paid > 20 THEN 1 ELSE ', reference:'SELECT SUM(CASE WHEN price_paid > 20 THEN 1 ELSE 0 END) FROM purchases;',
+      hint:{ja:'条件に合えば1、合わなければ0を返す CASE を SUM で合計すると、「条件に合う行の数」になります。', en:'A CASE returning 1 when the condition holds and 0 otherwise, summed up, gives you a count of matching rows.'} }
+  ]
+},
+{
+  id:'l9', keywords:'UPPER/LOWER, SUBSTR, ||, strftime, DATE',
+  title:{ja:'文字列関数と日付関数', en:'String & Date Functions'},
+  why:{
+    ja:'現実のデータは、表記ゆれがあったり、日付から年や月だけを取り出したかったり、複数の列をひとつの表示用テキストにまとめたかったりします。SQLite には、そういった「値を少し加工する」ための組み込み関数がたくさん用意されています。文字列関数（大文字/小文字変換、部分文字列の取得、置換、連結など）と日付関数（年月の抽出、日付の計算など）は、実務でもっとも頻繁に使う関数群です。',
+    en:'Real data is messy — inconsistent casing, dates you need to break into year and month, columns you want combined into one readable string. SQLite ships with built-in functions for exactly this kind of light reshaping. String functions (case conversion, substrings, replacement, concatenation) and date functions (extracting year/month, date arithmetic) are some of the most commonly used functions in everyday SQL work.'
+  },
+  how:{
+    ja:'文字列関数の例：UPPER(列)で大文字化、LOWER(列)で小文字化、LENGTH(列)で文字数、SUBSTR(列, 開始位置, 長さ)で部分文字列、REPLACE(列, 置換前, 置換後)で置換、列1 || 列2 で文字列の連結（間に他の文字列を挟むことも可能）。日付関数の例：strftime(\'%Y\', 日付列)で年だけ抽出、strftime(\'%m\', 日付列)で月だけ抽出、DATE(日付列, \'+30 days\')で30日後の日付を計算。',
+    en:'String functions: UPPER(col) uppercases, LOWER(col) lowercases, LENGTH(col) gives character count, SUBSTR(col, start, length) extracts a substring, REPLACE(col, old, new) replaces text, and col1 || col2 concatenates strings (you can splice in literal text too). Date functions: strftime(\'%Y\', date_col) extracts just the year, strftime(\'%m\', date_col) extracts just the month, and DATE(date_col, \'+30 days\') computes a date 30 days later.'
+  },
+  example:{ sql:"SELECT username, UPPER(username) AS shout\nFROM players;", note:{ja:'各 username を大文字に変換して表示します。', en:'Converts each username to uppercase.'} },
+  challenges:[
+    { id:'l9-c1', prompt:{ja:'すべての username を、UPPER() を使って大文字に変換して取得してください。', en:'Select every username converted to uppercase, using UPPER().'},
+      starter:'SELECT UPPER(', reference:'SELECT UPPER(username) FROM players;',
+      hint:{ja:'SELECT UPPER(username) FROM players; です。', en:'SELECT UPPER(username) FROM players;'} },
+    { id:'l9-c2', prompt:{ja:'すべての title を、LOWER() を使って小文字に変換して取得してください。', en:'Select every game title converted to lowercase, using LOWER().'},
+      starter:'SELECT LOWER(', reference:'SELECT LOWER(title) FROM games;',
+      hint:{ja:'SELECT LOWER(title) FROM games; です。', en:'SELECT LOWER(title) FROM games;'} },
+    { id:'l9-c3', prompt:{ja:'各 username と、その文字数（LENGTH()）を取得してください。', en:'Select each username alongside its character count, using LENGTH().'},
+      starter:'SELECT username, LENGTH(', reference:'SELECT username, LENGTH(username) FROM players;',
+      hint:{ja:'SELECT username, LENGTH(username) FROM players; です。', en:'SELECT username, LENGTH(username) FROM players;'} },
+    { id:'l9-c4', prompt:{ja:'各 title と、その最初の3文字（SUBSTR(title,1,3)）を取得してください。', en:'Select each title alongside its first 3 characters, using SUBSTR(title, 1, 3).'},
+      starter:'SELECT title, SUBSTR(', reference:'SELECT title, SUBSTR(title,1,3) FROM games;',
+      hint:{ja:'SUBSTR(title, 1, 3) は「1文字目から3文字分」を意味します。', en:'SUBSTR(title, 1, 3) means "starting at character 1, take 3 characters."'} },
+    { id:'l9-c5', prompt:{ja:'username と country を \'Aki (Japan)\' のような形式で1つの文字列に連結してください（|| を使用）。', en:"Concatenate username and country into a single string formatted like 'Aki (Japan)', using ||."},
+      starter:"SELECT username || ' (' || ", reference:"SELECT username || ' (' || country || ')' FROM players;",
+      hint:{ja:'username || \' (\' || country || \')\' のように、文字列リテラルも || でつなげられます。', en:"username || ' (' || country || ')' — literal text can be spliced in with || too."} },
+    { id:'l9-c6', prompt:{ja:'genre の中の \'Action\' を \'ActionAdventure\' に置き換えて取得してください（REPLACE() を使用）。', en:"Replace 'Action' with 'ActionAdventure' inside the genre column, using REPLACE()."},
+      starter:'SELECT REPLACE(genre, ', reference:"SELECT REPLACE(genre, 'Action', 'ActionAdventure') FROM games;",
+      hint:{ja:'REPLACE(genre, \'Action\', \'ActionAdventure\') です。', en:"REPLACE(genre, 'Action', 'ActionAdventure')."} },
+    { id:'l9-c7', prompt:{ja:'purchase_date と、そこから strftime() で取り出した年（%Y）を取得してください。', en:'Select purchase_date alongside just the year extracted with strftime (%Y).'},
+      starter:"SELECT purchase_date, strftime('%Y', ", reference:"SELECT purchase_date, strftime('%Y', purchase_date) FROM purchases;",
+      hint:{ja:'strftime(\'%Y\', purchase_date) です。', en:"strftime('%Y', purchase_date)."} },
+    { id:'l9-c8', prompt:{ja:'purchase_date と、そこから strftime() で取り出した月（%m）を取得してください。', en:'Select purchase_date alongside just the month extracted with strftime (%m).'},
+      starter:"SELECT purchase_date, strftime('%m', ", reference:"SELECT purchase_date, strftime('%m', purchase_date) FROM purchases;",
+      hint:{ja:'strftime(\'%m\', purchase_date) です。', en:"strftime('%m', purchase_date)."} },
+    { id:'l9-c9', prompt:{ja:'purchase_date から抽出した年（year）ごとに、purchases の件数をグループ化して数えてください（strftime と GROUP BY の組み合わせ）。', en:'Group purchases by the year extracted from purchase_date and count purchases per year (combine strftime with GROUP BY).'},
+      starter:"SELECT strftime('%Y', purchase_date) AS year, COUNT(*)\nFROM purchases\nGROUP BY ", reference:"SELECT strftime('%Y', purchase_date) AS year, COUNT(*) FROM purchases GROUP BY year;",
+      hint:{ja:'l8-c4 と同じように、SELECT で付けた別名 year をそのまま GROUP BY で使えます。', en:'Just like l8-c4, you can GROUP BY the alias (year) defined in SELECT.'} },
+    { id:'l9-c10', prompt:{ja:'title を UPPER() で大文字にしたときに \'BLOCK BLITZ\' と一致する games を取得してください（WHERE の中で関数を使う）。', en:"Find the game whose title, when uppercased with UPPER(), equals 'BLOCK BLITZ' (using a function inside WHERE)."},
+      starter:'SELECT * FROM games WHERE UPPER(title) = ', reference:"SELECT * FROM games WHERE UPPER(title) = 'BLOCK BLITZ';",
+      hint:{ja:'WHERE UPPER(title) = \'BLOCK BLITZ\' のように、WHERE の中でも関数を使えます。', en:"WHERE UPPER(title) = 'BLOCK BLITZ' — functions work inside WHERE too."} },
+    { id:'l9-c11', prompt:{ja:'各 purchase_date と、その30日後の日付（DATE(purchase_date, \'+30 days\')）を取得してください。', en:"Select each purchase_date alongside the date 30 days later, using DATE(purchase_date, '+30 days')."},
+      starter:"SELECT purchase_date, DATE(purchase_date, '+30 days')\nFROM ", reference:"SELECT purchase_date, DATE(purchase_date, '+30 days') FROM purchases;",
+      hint:{ja:'DATE(purchase_date, \'+30 days\') です。', en:"DATE(purchase_date, '+30 days')."} },
+    { id:'l9-c12', prompt:{ja:'各 title と、その price を ROUND() で四捨五入した整数値を取得してください。', en:"Select each game's title alongside its price rounded to the nearest whole number, using ROUND()."},
+      starter:'SELECT title, ROUND(', reference:'SELECT title, ROUND(price) FROM games;',
+      hint:{ja:'ROUND(price) です。ROUND(price, 1) のように桁数も指定できます。', en:'ROUND(price). You can also specify decimal places, e.g. ROUND(price, 1).'} }
+  ]
+},
+{
+  id:'l10', keywords:'UNION, UNION ALL, INTERSECT, EXCEPT',
+  title:{ja:'UNION と集合演算', en:'UNION & Set Operations'},
+  why:{
+    ja:'2つの別々のクエリの結果を、1つのリストにまとめて見たい場面があります。UNION は、列の数と型が同じ2つの SELECT 文の結果を縦に積み重ね、重複した行は自動的に取り除きます。UNION ALL は同じことをしますが、重複を取り除かずそのまま残します（その分高速です）。INTERSECT は両方の結果に共通する行だけを、EXCEPT は最初のクエリにはあるが2番目のクエリにはない行だけを返します。',
+    en:'Sometimes you want the combined results of two separate queries as one list. UNION stacks the results of two SELECT statements (same column count and compatible types required) and automatically removes duplicate rows. UNION ALL does the same but keeps duplicates (and is faster, since it skips the dedup step). INTERSECT keeps only rows that appear in both queries; EXCEPT keeps only rows that appear in the first query but not the second.'
+  },
+  how:{
+    ja:'SELECT 列 FROM テーブルA ... UNION SELECT 列 FROM テーブルB ...; のように、2つの SELECT 文を UNION / UNION ALL / INTERSECT / EXCEPT のいずれかでつなぎます。それぞれの SELECT の列数・列の順序は揃える必要があります。',
+    en:'SELECT col FROM tableA ... UNION SELECT col FROM tableB ...; — join two SELECT statements with UNION, UNION ALL, INTERSECT, or EXCEPT. Each SELECT must return the same number of columns, in a compatible order.'
+  },
+  example:{ sql:"SELECT username FROM players WHERE country = 'Japan'\nUNION\nSELECT username FROM players WHERE level > 15;",
+    note:{ja:'日本のplayersと、level が15より高いplayersを、重複なく1つのリストにまとめます。', en:'Combines players from Japan with players above level 15 into one deduplicated list.'} },
+  challenges:[
+    { id:'l10-c1', prompt:{ja:'country が \'Japan\' の players の username と、level が15より高い players の username を、UNION で1つのリストにまとめてください。', en:"Combine the usernames of players from 'Japan' with the usernames of players above level 15, using UNION."},
+      starter:"SELECT username FROM players WHERE country = 'Japan'\nUNION\nSELECT username FROM players WHERE ", reference:"SELECT username FROM players WHERE country = 'Japan' UNION SELECT username FROM players WHERE level > 15;",
+      hint:{ja:'2つの SELECT 文を UNION でつなぐだけです。列名（username）を両方で揃えます。', en:'Just join two SELECT statements with UNION — keep the column (username) consistent in both.'} },
+    { id:'l10-c2', prompt:{ja:'games の title を、games 自身ともう一度 UNION ALL で結合してください。重複は消えず、行数が2倍（24行）になるはずです。', en:'Combine the titles from games with themselves again, using UNION ALL. Duplicates should NOT be removed — you should get double the rows (24).'},
+      starter:'SELECT title FROM games\nUNION ALL\nSELECT title FROM ', reference:'SELECT title FROM games UNION ALL SELECT title FROM games;',
+      hint:{ja:'同じ SELECT title FROM games; を2回、UNION ALL でつなぎます。', en:'Join the same SELECT title FROM games; to itself with UNION ALL.'} },
+    { id:'l10-c3', prompt:{ja:'今度は同じ組み合わせを UNION（ALL なし）で結合してください。重複が取り除かれ、元の12行に戻るはずです。', en:'Now combine the same pair using plain UNION (no ALL). Duplicates should disappear, giving you back the original 12 rows.'},
+      starter:'SELECT title FROM games\nUNION\nSELECT title FROM ', reference:'SELECT title FROM games UNION SELECT title FROM games;',
+      hint:{ja:'l10-c2 の ALL を消すだけです。', en:'Just drop the ALL from l10-c2.'} },
+    { id:'l10-c4', prompt:{ja:'price が10未満の games の title と、release_year が2023の games の title を、UNION で重複なく結合してください。', en:'Combine the titles of games priced under 10 with the titles of games released in 2023, using UNION (removing duplicates).'},
+      starter:'SELECT title FROM games WHERE price < 10\nUNION\nSELECT title FROM games WHERE ', reference:'SELECT title FROM games WHERE price < 10 UNION SELECT title FROM games WHERE release_year = 2023;',
+      hint:{ja:'両方の条件に当てはまるゲーム（例: Block Blitz, Kart Chaos）は、UNION では1回だけ表示されます。', en:'Games matching both conditions (like Block Blitz, Kart Chaos) will appear only once with UNION.'} },
+    { id:'l10-c5', prompt:{ja:'l10-c4 と同じ組み合わせを、今度は UNION ALL で結合してください。重複するゲームが2回表示され、行数が増えるはずです。', en:'Combine the same pair as l10-c4, but with UNION ALL this time. Games matching both conditions should now appear twice, giving you more rows.'},
+      starter:'SELECT title FROM games WHERE price < 10\nUNION ALL\nSELECT title FROM games WHERE ', reference:'SELECT title FROM games WHERE price < 10 UNION ALL SELECT title FROM games WHERE release_year = 2023;',
+      hint:{ja:'l10-c4 の UNION を UNION ALL に変えるだけです。', en:'Just change UNION to UNION ALL from l10-c4.'} },
+    { id:'l10-c6', prompt:{ja:'price が15より高い games の genre と、rating が4.5より高い games の genre に、共通して登場する genre だけを INTERSECT で取得してください。', en:'Using INTERSECT, find the genres that appear both among games priced above 15 AND among games rated above 4.5.'},
+      starter:'SELECT genre FROM games WHERE price > 15\nINTERSECT\nSELECT genre FROM games WHERE ', reference:'SELECT genre FROM games WHERE price > 15 INTERSECT SELECT genre FROM games WHERE rating > 4.5;',
+      hint:{ja:'INTERSECT は「両方の結果に共通する行」だけを残します。', en:'INTERSECT keeps only the rows that appear in both result sets.'} },
+    { id:'l10-c7', prompt:{ja:'games に登場する全ての genre から、price が10未満の games に登場する genre を除いた genre だけを EXCEPT で取得してください。', en:'Using EXCEPT, find the genres that appear among all games but NOT among games priced under 10.'},
+      starter:'SELECT genre FROM games\nEXCEPT\nSELECT genre FROM games WHERE ', reference:'SELECT genre FROM games EXCEPT SELECT genre FROM games WHERE price < 10;',
+      hint:{ja:'EXCEPT は「最初のクエリの結果から、2番目のクエリの結果を差し引いたもの」を返します。', en:'EXCEPT returns "the first query\'s results, minus the second query\'s results."'} },
+    { id:'l10-c8', prompt:{ja:'country が \'Sweden\' の players の username と、\'Shadow Ops\' を購入したことがある players の username を、UNION で1つのリストにまとめてください（JOIN と UNION の組み合わせ）。', en:"Combine the usernames of players from 'Sweden' with the usernames of players who have purchased 'Shadow Ops', using UNION (combining JOIN with UNION)."},
+      starter:"SELECT username FROM players WHERE country = 'Sweden'\nUNION\nSELECT players.username FROM players\nINNER JOIN purchases ON players.id = purchases.player_id\nINNER JOIN games ON purchases.game_id = games.id\nWHERE games.title = ", reference:"SELECT username FROM players WHERE country = 'Sweden' UNION SELECT players.username FROM players INNER JOIN purchases ON players.id=purchases.player_id INNER JOIN games ON purchases.game_id=games.id WHERE games.title = 'Shadow Ops';",
+      hint:{ja:'2つ目の SELECT は、players → purchases → games と JOIN してから title で絞り込みます。', en:'The second SELECT joins players → purchases → games, then filters by title.'} }
+  ]
+},
+{
+  id:'l11', keywords:'Self-JOIN, EXISTS, NOT EXISTS, Correlated Subquery',
+  title:{ja:'自己結合・EXISTS・相関サブクエリ', en:'Self-Joins, EXISTS & Correlated Subqueries'},
+  why:{
+    ja:'自己結合（セルフJOIN）は、同じテーブルを2つの別名で呼び分けて結合し、「同じテーブルの中の別の行」同士を比較するテクニックです（例：同じ国のplayers同士のペアを探す）。EXISTS は、サブクエリが1行でも返せば真になる判定で、「〜が存在するかどうか」を IN より効率よく・明確に書けます。相関サブクエリは、外側のクエリの各行を参照しながら、行ごとに再評価されるサブクエリです。「このゲームの価格が、同じジャンルの平均価格より高いか」のような、行ごとの比較に威力を発揮します。',
+    en:'A self-join joins a table to itself under two different aliases, letting you compare rows within the same table to each other — like finding pairs of players from the same country. EXISTS checks whether a subquery returns ANY row at all — it expresses "does this exist?" more directly (and often more efficiently) than IN. A correlated subquery references a column from the outer query and gets re-evaluated for every outer row — perfect for per-row comparisons like "is this game priced above the average for its own genre?"'
+  },
+  how:{
+    ja:'自己結合：FROM players a INNER JOIN players b ON a.country = b.country AND a.id &lt; b.id; のように、テーブルに a・b という別名を付けます（a.id &lt; b.id は同じペアを2回・自分自身とのペアを数えないための工夫です）。EXISTS：WHERE EXISTS (SELECT 1 FROM 別テーブル WHERE 別テーブル.列 = 外側.列); 、存在しないことを調べるには NOT EXISTS。相関サブクエリ：外側のテーブルの別名を、サブクエリの中の WHERE 条件で参照します。',
+    en:'Self-join: FROM players a INNER JOIN players b ON a.country = b.country AND a.id < b.id; — give the table two aliases, a and b (a.id < b.id avoids counting each pair twice or pairing a row with itself). EXISTS: WHERE EXISTS (SELECT 1 FROM other_table WHERE other_table.col = outer.col);, negate with NOT EXISTS. Correlated subquery: reference the outer table\'s alias inside the subquery\'s WHERE clause.'
+  },
+  example:{ sql:"SELECT username FROM players p\nWHERE EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.player_id = p.id\n);", note:{ja:'purchases の中にそのplayerのid と一致する行が1つでもあれば、そのplayerを含めます。', en:'Includes any player for whom at least one matching row exists in purchases.'} },
+  challenges:[
+    { id:'l11-c1', prompt:{ja:'players を自己結合し、同じ country の「異なる」player同士のペア（player1, player2, country）を取得してください。同じペアを2回表示しないよう a.id < b.id を条件に加えます。', en:'Self-join players to find pairs of DIFFERENT players (player1, player2, country) sharing the same country. Add a.id < b.id so each pair only appears once.'},
+      starter:'SELECT a.username AS player1, b.username AS player2, a.country\nFROM players a\nINNER JOIN players b ON a.country = b.country AND ', reference:'SELECT a.username AS player1, b.username AS player2, a.country FROM players a INNER JOIN players b ON a.country = b.country AND a.id < b.id;', checkColumnNames:true,
+      hint:{ja:'ON a.country = b.country AND a.id < b.id です。', en:'ON a.country = b.country AND a.id < b.id.'} },
+    { id:'l11-c2', prompt:{ja:'games を自己結合し、genre が \'RPG\' の中で「異なる」ゲーム同士のペア（game1, game2）を取得してください。', en:"Self-join games to find pairs of DIFFERENT games (game1, game2) within the 'RPG' genre."},
+      starter:"SELECT a.title AS game1, b.title AS game2\nFROM games a\nINNER JOIN games b ON a.genre = b.genre AND a.id < b.id\nWHERE a.genre = ", reference:"SELECT a.title AS game1, b.title AS game2 FROM games a INNER JOIN games b ON a.genre = b.genre AND a.id < b.id WHERE a.genre = 'RPG';", checkColumnNames:true,
+      hint:{ja:'l11-c1 と同じ形の自己結合に、WHERE a.genre = \'RPG\' を加えます。', en:"Same self-join shape as l11-c1, plus WHERE a.genre = 'RPG'."} },
+    { id:'l11-c3', prompt:{ja:'一度でも購入したことがある players の username を、EXISTS を使って取得してください（IN の代わりに EXISTS を使う練習）。', en:'Find the usernames of players who have made at least one purchase, using EXISTS instead of IN.'},
+      starter:'SELECT username FROM players p\nWHERE EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.player_id = ', reference:'SELECT username FROM players p WHERE EXISTS (SELECT 1 FROM purchases pu WHERE pu.player_id = p.id);',
+      hint:{ja:'サブクエリの中で、外側の p.id を参照します：WHERE pu.player_id = p.id。', en:'Inside the subquery, reference the outer p.id: WHERE pu.player_id = p.id.'} },
+    { id:'l11-c4', prompt:{ja:'一度も購入したことがない players の username を、NOT EXISTS を使って取得してください。', en:'Find the usernames of players who have never made a purchase, using NOT EXISTS.'},
+      starter:'SELECT username FROM players p\nWHERE NOT EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.player_id = ', reference:'SELECT username FROM players p WHERE NOT EXISTS (SELECT 1 FROM purchases pu WHERE pu.player_id = p.id);',
+      hint:{ja:'l11-c3 の EXISTS の前に NOT を付けるだけです。', en:'Just add NOT before EXISTS from l11-c3.'} },
+    { id:'l11-c5', prompt:{ja:'price_paid が20より高い購入記録が存在する games の title を、EXISTS を使って取得してください。', en:'Find the titles of games for which a purchase over 20 exists, using EXISTS.'},
+      starter:'SELECT title FROM games g\nWHERE EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.game_id = g.id AND pu.price_paid > ', reference:'SELECT title FROM games g WHERE EXISTS (SELECT 1 FROM purchases pu WHERE pu.game_id = g.id AND pu.price_paid > 20);',
+      hint:{ja:'サブクエリの WHERE に、外側との対応条件（pu.game_id = g.id）と金額条件（pu.price_paid > 20）を AND でつなげます。', en:'In the subquery WHERE, combine the correlation condition (pu.game_id = g.id) with the amount condition (pu.price_paid > 20) using AND.'} },
+    { id:'l11-c6', prompt:{ja:'各 player の username と、相関サブクエリで求めたその player の合計支払額（total_spent）を取得してください。一度も購入していない player は NULL になります。', en:"Select each player's username alongside their total spend (total_spent), computed with a correlated subquery. Players who never purchased anything will show NULL."},
+      starter:'SELECT username,\n  (SELECT SUM(price_paid) FROM purchases pu WHERE pu.player_id = ', reference:'SELECT username, (SELECT SUM(price_paid) FROM purchases pu WHERE pu.player_id = p.id) AS total_spent FROM players p;', checkColumnNames:true,
+      hint:{ja:'SELECT 句の中にサブクエリを直接書けます：(SELECT SUM(price_paid) FROM purchases pu WHERE pu.player_id = p.id)。', en:'You can place a subquery directly inside SELECT: (SELECT SUM(price_paid) FROM purchases pu WHERE pu.player_id = p.id).'} },
+    { id:'l11-c7', prompt:{ja:'同じジャンルの平均価格より高い price の games の title を、相関サブクエリを使って取得してください（全体平均ではなく、ジャンルごとの平均と比較）。', en:"Find the titles of games priced above the average price of their OWN genre, using a correlated subquery (not the overall average — each game's own genre average)."},
+      starter:'SELECT title FROM games g\nWHERE price > (\n  SELECT AVG(price) FROM games g2 WHERE g2.genre = ', reference:'SELECT title FROM games g WHERE price > (SELECT AVG(price) FROM games g2 WHERE g2.genre = g.genre);',
+      hint:{ja:'サブクエリの中で g2.genre = g.genre として、外側の行と同じジャンルだけに絞った平均を計算します。', en:"Inside the subquery, g2.genre = g.genre restricts the average to just the outer row's own genre."} },
+    { id:'l11-c8', prompt:{ja:'同じ country の他の player が少なくとも1人存在する players の username を、EXISTS と自己参照サブクエリを使って取得してください。', en:'Find the usernames of players who share their country with at least one other player, using EXISTS with a self-referencing subquery.'},
+      starter:'SELECT username FROM players p\nWHERE EXISTS (\n  SELECT 1 FROM players p2 WHERE p2.country = p.country AND p2.id != ', reference:'SELECT username FROM players p WHERE EXISTS (SELECT 1 FROM players p2 WHERE p2.country = p.country AND p2.id != p.id);',
+      hint:{ja:'p2.id != p.id を忘れると、全員が「自分自身」と一致してしまいます。', en:'Without p2.id != p.id, everyone would match themselves.'} },
+    { id:'l11-c9', prompt:{ja:'price_paid が20より高い購入記録が「存在しない」games の title を、NOT EXISTS を使って取得してください。', en:'Find the titles of games for which NO purchase over 20 exists, using NOT EXISTS.'},
+      starter:'SELECT title FROM games g\nWHERE NOT EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.game_id = g.id AND pu.price_paid > ', reference:'SELECT title FROM games g WHERE NOT EXISTS (SELECT 1 FROM purchases pu WHERE pu.game_id = g.id AND pu.price_paid > 20);',
+      hint:{ja:'l11-c5 の EXISTS の前に NOT を付けます。', en:'Add NOT before EXISTS from l11-c5.'} },
+    { id:'l11-c10', prompt:{ja:'genre が \'RPG\' で、かつ購入記録が存在する games の title を、WHERE と EXISTS を組み合わせて取得してください。', en:"Find the titles of games that are in the 'RPG' genre AND have at least one purchase, combining WHERE with EXISTS."},
+      starter:"SELECT title FROM games g\nWHERE g.genre = 'RPG' AND EXISTS (\n  SELECT 1 FROM purchases pu WHERE pu.game_id = ", reference:"SELECT title FROM games g WHERE g.genre = 'RPG' AND EXISTS (SELECT 1 FROM purchases pu WHERE pu.game_id = g.id);",
+      hint:{ja:'通常の WHERE 条件と EXISTS を AND でつなげられます。', en:'A normal WHERE condition and EXISTS can be joined with AND.'} }
+  ]
+},
+{
+  id:'l12', keywords:'ROW_NUMBER, RANK, PARTITION BY, OVER',
+  title:{ja:'ウィンドウ関数', en:'Window Functions'},
+  why:{
+    ja:'COUNT や SUM のような集計関数は、複数の行を1つの値にまとめてしまい、元の行が消えてしまいます。ウィンドウ関数は、行を1行ずつ残したまま、その行の「まわりの行の集合（ウィンドウ）」に対して順位付けや累計を計算します。「価格が高い順に何位か」「ジャンルごとに1位のゲームはどれか」「購入を日付順に並べたときの累計金額はいくらか」といった、行ごとの比較や順位付けに欠かせない機能です。',
+    en:'Aggregates like COUNT and SUM collapse many rows into one, losing the original rows. Window functions instead keep every row intact while computing a ranking or running total across a "window" of related rows. They\'re essential for questions like "what rank is this by price?", "which game is #1 in its genre?", or "what\'s the running total of purchases in date order?" — none of which a plain aggregate can answer without losing row-level detail.'
+  },
+  how:{
+    ja:'ROW_NUMBER() OVER (ORDER BY 列) で通番を振り、RANK() OVER (ORDER BY 列 DESC) で同順位を許す順位付けをします。PARTITION BY 列 を OVER の中に加えると、その列の値ごとにウィンドウがリセットされます（例：ジャンルごとに1位から順位付け）。SUM(列) OVER (ORDER BY 列2) のように集計関数を OVER と組み合わせると、累計を計算できます。ウィンドウ関数の結果は WHERE で直接絞り込めないため、絞り込みたい場合はサブクエリで包む必要があります。',
+    en:'ROW_NUMBER() OVER (ORDER BY col) assigns a sequential number; RANK() OVER (ORDER BY col DESC) ranks with ties allowed (and gaps after ties). Add PARTITION BY col inside OVER to restart the window per group (e.g., rank #1 within each genre). Pairing an aggregate with OVER, like SUM(col) OVER (ORDER BY col2), computes a running total. Window function results can\'t be filtered directly in WHERE — to filter on them, wrap the query in a subquery.'
+  },
+  example:{ sql:"SELECT title, price,\n  RANK() OVER (ORDER BY price DESC) AS price_rank\nFROM games;", note:{ja:'全ゲームを価格の高い順に順位付けします。', en:'Ranks every game by price, highest first.'} },
+  challenges:[
+    { id:'l12-c1', prompt:{ja:'games の title、price と、price の高い順の通し番号（ROW_NUMBER）を rn として取得してください。', en:"Select each game's title and price, along with a sequential number (ROW_NUMBER) ranking by price descending, named rn."},
+      starter:'SELECT title, price,\n  ROW_NUMBER() OVER (ORDER BY price DESC) AS rn\nFROM ', reference:'SELECT title, price, ROW_NUMBER() OVER (ORDER BY price DESC) AS rn FROM games;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'ROW_NUMBER() OVER (ORDER BY price DESC) AS rn です。', en:'ROW_NUMBER() OVER (ORDER BY price DESC) AS rn.'} },
+    { id:'l12-c2', prompt:{ja:'players の username、level と、level の高い順の順位（RANK）を rnk として取得してください。', en:"Select each player's username and level, along with their rank by level descending (RANK), named rnk."},
+      starter:'SELECT username, level,\n  RANK() OVER (ORDER BY level DESC) AS rnk\nFROM ', reference:'SELECT username, level, RANK() OVER (ORDER BY level DESC) AS rnk FROM players;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'RANK() OVER (ORDER BY level DESC) AS rnk です。', en:'RANK() OVER (ORDER BY level DESC) AS rnk.'} },
+    { id:'l12-c3', prompt:{ja:'games の title、genre、price と、genre ごとに price の高い順で振った順位（genre_rank）を取得し、genre と genre_rank の順に並べてください（PARTITION BY を使用）。', en:"Select each game's title, genre, and price, along with a rank by price descending WITHIN each genre (genre_rank), ordered by genre then genre_rank (use PARTITION BY)."},
+      starter:'SELECT title, genre, price,\n  RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS genre_rank\nFROM games\nORDER BY ', reference:'SELECT title, genre, price, RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS genre_rank FROM games ORDER BY genre, genre_rank;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'PARTITION BY genre を OVER の中に加えると、ジャンルが変わるたびに順位が1からリセットされます。', en:'Adding PARTITION BY genre inside OVER resets the ranking back to 1 every time the genre changes.'} },
+    { id:'l12-c4', prompt:{ja:'purchases の purchase_date、price_paid と、purchase_date 順に積み上げた累計金額（running_total）を取得し、purchase_date 順に並べてください。', en:"Select each purchase's purchase_date and price_paid, along with a running total of price_paid in date order (running_total), ordered by purchase_date."},
+      starter:'SELECT purchase_date, price_paid,\n  SUM(price_paid) OVER (ORDER BY purchase_date) AS running_total\nFROM purchases\nORDER BY ', reference:'SELECT purchase_date, price_paid, SUM(price_paid) OVER (ORDER BY purchase_date) AS running_total FROM purchases ORDER BY purchase_date;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'SUM(price_paid) OVER (ORDER BY purchase_date) が「その行までの累計」を計算します。', en:'SUM(price_paid) OVER (ORDER BY purchase_date) computes the running total up to and including each row.'} },
+    { id:'l12-c5', prompt:{ja:'purchases の id と、id 順に数えた行数の累計（running_count）を COUNT(*) OVER で取得し、id 順に並べてください。', en:'Select each purchase\'s id along with a running count of rows in id order (running_count), using COUNT(*) OVER, ordered by id.'},
+      starter:'SELECT id,\n  COUNT(*) OVER (ORDER BY id) AS running_count\nFROM purchases\nORDER BY ', reference:'SELECT id, COUNT(*) OVER (ORDER BY id) AS running_count FROM purchases ORDER BY id;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'COUNT(*) OVER (ORDER BY id) です。', en:'COUNT(*) OVER (ORDER BY id).'} },
+    { id:'l12-c6', prompt:{ja:'purchases の id、price_paid と、LAG() を使って「1つ前の行の price_paid」（prev_price）を取得し、id 順に並べてください。', en:"Select each purchase's id and price_paid, along with the PREVIOUS row's price_paid (prev_price) using LAG(), ordered by id."},
+      starter:'SELECT id, price_paid,\n  LAG(price_paid) OVER (ORDER BY id) AS prev_price\nFROM purchases\nORDER BY ', reference:'SELECT id, price_paid, LAG(price_paid) OVER (ORDER BY id) AS prev_price FROM purchases ORDER BY id;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'LAG(price_paid) OVER (ORDER BY id) です。一番最初の行の prev_price は NULL になります。', en:'LAG(price_paid) OVER (ORDER BY id). The very first row\'s prev_price will be NULL.'} },
+    { id:'l12-c7', prompt:{ja:'ジャンルごとの price 最高順位（RANK）が1位のゲームだけを取得してください。ウィンドウ関数は WHERE で直接絞れないので、サブクエリで包む必要があります。', en:"Find only the games ranked #1 by price within their genre. Since window function results can't be filtered directly in WHERE, wrap the query in a subquery."},
+      starter:'SELECT title, genre, price FROM (\n  SELECT title, genre, price,\n    RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS rnk\n  FROM games\n) WHERE ', reference:'SELECT title, genre, price FROM (SELECT title, genre, price, RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS rnk FROM games) WHERE rnk = 1;',
+      hint:{ja:'まずサブクエリで rnk 列を計算し、外側の WHERE rnk = 1 で絞り込みます。', en:'Compute the rnk column inside a subquery, then filter with the outer WHERE rnk = 1.'} },
+    { id:'l12-c8', prompt:{ja:'price が NULL でない games の中で、price が2番目に高いゲームの title と price を取得してください（ROW_NUMBER をサブクエリで包む）。', en:'Among games with a non-null price, find the title and price of the SECOND most expensive game (wrap ROW_NUMBER in a subquery).'},
+      starter:'SELECT title, price FROM (\n  SELECT title, price,\n    ROW_NUMBER() OVER (ORDER BY price DESC) AS rn\n  FROM games WHERE price IS NOT NULL\n) WHERE ', reference:'SELECT title, price FROM (SELECT title, price, ROW_NUMBER() OVER (ORDER BY price DESC) AS rn FROM games WHERE price IS NOT NULL) WHERE rn = 2;',
+      hint:{ja:'外側の WHERE rn = 2 で「2番目」だけに絞ります。', en:'The outer WHERE rn = 2 isolates just the second-ranked row.'} },
+    { id:'l12-c9', prompt:{ja:'games の title、genre、price と、FIRST_VALUE() を使ってそのジャンルの最高価格（genre_max）を各行に付けて取得し、genre と price の高い順に並べてください。', en:"Select each game's title, genre, and price, along with the highest price in that genre (genre_max) attached to every row using FIRST_VALUE(), ordered by genre then price descending."},
+      starter:'SELECT title, genre, price,\n  FIRST_VALUE(price) OVER (PARTITION BY genre ORDER BY price DESC) AS genre_max\nFROM games\nORDER BY ', reference:'SELECT title, genre, price, FIRST_VALUE(price) OVER (PARTITION BY genre ORDER BY price DESC) AS genre_max FROM games ORDER BY genre, price DESC;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'FIRST_VALUE(price) OVER (PARTITION BY genre ORDER BY price DESC) が、そのジャンル内で最初（＝最高値）の price を返します。', en:'FIRST_VALUE(price) OVER (PARTITION BY genre ORDER BY price DESC) returns the first (i.e. highest) price within that genre.'} },
+    { id:'l12-c10', prompt:{ja:'price が NULL でない games の title、price と、全体平均との差（diff_from_avg = price - AVG(price) OVER ()）を取得してください。', en:"Select the title and price of every game with a non-null price, along with the difference from the overall average (diff_from_avg = price - AVG(price) OVER ())."},
+      starter:'SELECT title, price,\n  price - AVG(price) OVER () AS diff_from_avg\nFROM games\nWHERE ', reference:'SELECT title, price, price - AVG(price) OVER () AS diff_from_avg FROM games WHERE price IS NOT NULL;', checkColumnNames:true,
+      hint:{ja:'OVER () のように括弧を空にすると、PARTITION BY も ORDER BY もない「全体」に対する集計になります。', en:'An empty OVER () means the aggregate runs across the whole result set — no partitioning, no ordering.'} },
+    { id:'l12-c11', prompt:{ja:'purchases の id、price_paid と、全購入に対するその行の割合（％）を pct_of_total として、ROUND して小数点2桁で取得してください。', en:"Select each purchase's id and price_paid, along with that row's percentage of the total (pct_of_total), rounded to 2 decimal places."},
+      starter:'SELECT id, price_paid,\n  ROUND(price_paid * 100.0 / SUM(price_paid) OVER (), 2) AS pct_of_total\nFROM ', reference:'SELECT id, price_paid, ROUND(price_paid * 100.0 / SUM(price_paid) OVER (), 2) AS pct_of_total FROM purchases;',
+      hint:{ja:'SUM(price_paid) OVER () が全体の合計を計算し、各行の price_paid をその合計で割って100倍します。', en:'SUM(price_paid) OVER () computes the grand total; divide each row\'s price_paid by it and multiply by 100.'} },
+    { id:'l12-c12', prompt:{ja:'purchases の player_id、price_paid と、COUNT(*) OVER (PARTITION BY player_id) を使ってその player の総購入件数（player_purchase_count）を各行に付けて取得し、player_id 順に並べてください。', en:"Select each purchase's player_id and price_paid, along with that player's total purchase count (player_purchase_count) attached to every row using COUNT(*) OVER (PARTITION BY player_id), ordered by player_id."},
+      starter:'SELECT player_id, price_paid,\n  COUNT(*) OVER (PARTITION BY player_id) AS player_purchase_count\nFROM purchases\nORDER BY ', reference:'SELECT player_id, price_paid, COUNT(*) OVER (PARTITION BY player_id) AS player_purchase_count FROM purchases ORDER BY player_id;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'PARTITION BY player_id により、同じ player の行ではすべて同じ件数が表示されます。', en:'PARTITION BY player_id means every row for the same player shows the same count.'} }
+  ]
+},
+{
+  id:'l13', keywords:'WITH ... AS (CTE)',
+  title:{ja:'CTE（WITH句）', en:'CTEs (the WITH clause)'},
+  why:{
+    ja:'クエリが複雑になり、サブクエリが何段にも入れ子になると、読みづらく・書きづらくなります。CTE（Common Table Expression、WITH句）は、途中結果に名前を付けて、あたかも一時的なテーブルのように後から参照できる仕組みです。同じ中間結果を複数回使い回したいときにも、サブクエリを何度も書き直す必要がなくなります。',
+    en:'As a query grows more complex, subqueries nested several levels deep get hard to read and write. A CTE (Common Table Expression, the WITH clause) lets you name an intermediate result and reference it afterward like a temporary table. It also means you can reuse the same intermediate result more than once without repeating the subquery each time.'
+  },
+  how:{
+    ja:'WITH 名前 AS (SELECT ...) SELECT ... FROM 名前 ...; という形です。カンマで区切って複数の CTE を定義でき（WITH a AS (...), b AS (...) SELECT ...）、後の CTE は前の CTE を参照することもできます。',
+    en:'Form: WITH name AS (SELECT ...) SELECT ... FROM name ...;. You can define multiple CTEs separated by commas (WITH a AS (...), b AS (...) SELECT ...), and a later CTE can reference an earlier one.'
+  },
+  example:{ sql:"WITH cheap_games AS (\n  SELECT * FROM games WHERE price < 10\n)\nSELECT title FROM cheap_games;", note:{ja:'まず price が10未満のゲームを cheap_games という名前で定義し、そこから title だけを取り出します。', en:'First names games priced under 10 as cheap_games, then pulls just the titles from it.'} },
+  challenges:[
+    { id:'l13-c1', prompt:{ja:'まず games 全体を all_games という名前の CTE として定義し、そこから price が15より高い行だけを外側の SELECT で取得してください。', en:'Define a CTE named all_games containing every row from games, then select only the rows with price above 15 in the outer SELECT.'},
+      starter:'WITH all_games AS (\n  SELECT * FROM games\n)\nSELECT * FROM all_games WHERE ', reference:'WITH all_games AS (SELECT * FROM games) SELECT * FROM all_games WHERE price > 15;',
+      hint:{ja:'WITH で定義した名前は、後の SELECT の FROM で普通のテーブルのように使えます。', en:'A name defined with WITH can be used in a later FROM just like a normal table.'} },
+    { id:'l13-c2', prompt:{ja:'購入した player_id を buyers という CTE で重複なく定義し、それを使って一度でも購入したことがある players の username を取得してください。', en:'Define a CTE named buyers containing the distinct player_ids from purchases, then use it to find the usernames of players who have purchased at least once.'},
+      starter:'WITH buyers AS (\n  SELECT DISTINCT player_id FROM purchases\n)\nSELECT username FROM players WHERE id IN (', reference:'WITH buyers AS (SELECT DISTINCT player_id FROM purchases) SELECT username FROM players WHERE id IN (SELECT player_id FROM buyers);',
+      hint:{ja:'外側の IN の中で SELECT player_id FROM buyers として、CTE を参照します。', en:'Inside the outer IN, reference the CTE with SELECT player_id FROM buyers.'} },
+    { id:'l13-c3', prompt:{ja:'player_id ごとの合計支払額を spend という CTE で定義し（列名 total）、players と結合して total が20より高い players の username と total を取得してください。', en:'Define a CTE named spend with each player_id\'s total spend (column total), then join it to players and select the username and total for players spending over 20.'},
+      starter:'WITH spend AS (\n  SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id\n)\nSELECT players.username, spend.total\nFROM players\nINNER JOIN spend ON players.id = spend.player_id\nWHERE ', reference:'WITH spend AS (SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id) SELECT players.username, spend.total FROM players INNER JOIN spend ON players.id = spend.player_id WHERE spend.total > 20;', checkColumnNames:true,
+      hint:{ja:'CTE を players と JOIN してから、WHERE spend.total > 20 で絞り込みます。', en:'Join the CTE to players, then filter with WHERE spend.total > 20.'} },
+    { id:'l13-c4', prompt:{ja:'ジャンルごとの平均価格を genre_avg という CTE で定義し（列名 avgp）、そこから avgp が12より高い行だけを取得してください。', en:'Define a CTE named genre_avg with the average price per genre (column avgp), then select only the rows where avgp is above 12.'},
+      starter:'WITH genre_avg AS (\n  SELECT genre, AVG(price) AS avgp FROM games GROUP BY genre\n)\nSELECT genre, avgp FROM genre_avg WHERE ', reference:'WITH genre_avg AS (SELECT genre, AVG(price) AS avgp FROM games GROUP BY genre) SELECT genre, avgp FROM genre_avg WHERE avgp > 12;', checkColumnNames:true,
+      hint:{ja:'CTE を定義した後は、まるで普通のテーブルのように WHERE で絞り込めます。', en:'Once defined, a CTE can be filtered with WHERE just like a normal table.'} },
+    { id:'l13-c5', prompt:{ja:'game_id ごとの購入件数を counts という CTE で定義し（列名 n）、n が1より多い game_id を popular という2つ目の CTE で絞り込み、それに一致する games の title を取得してください（CTEの連鎖）。', en:'Define a CTE named counts with purchase counts per game_id (column n), then a second CTE named popular filtering to game_ids with n over 1, and finally select the matching games\' titles (chaining CTEs).'},
+      starter:'WITH counts AS (\n  SELECT game_id, COUNT(*) AS n FROM purchases GROUP BY game_id\n),\npopular AS (\n  SELECT game_id FROM counts WHERE n > 1\n)\nSELECT games.title FROM games INNER JOIN popular ON games.id = ', reference:'WITH counts AS (SELECT game_id, COUNT(*) AS n FROM purchases GROUP BY game_id), popular AS (SELECT game_id FROM counts WHERE n > 1) SELECT games.title FROM games INNER JOIN popular ON games.id = popular.game_id;',
+      hint:{ja:'カンマで区切って2つ目の CTE（popular）を定義し、その中で1つ目の CTE（counts）を参照できます。', en:'Separate the second CTE (popular) with a comma — it can reference the first CTE (counts) inside it.'} },
+    { id:'l13-c6', prompt:{ja:'players を tiers という CTE として定義し、CASE で level から tier ラベル（\'Beginner\'/\'Intermediate\'/\'Advanced\'）を計算してください。そこから tier が \'Advanced\' の行だけを取得してください。', en:"Define a CTE named tiers computing a level-based tier label ('Beginner'/'Intermediate'/'Advanced') via CASE, then select only the rows where tier is 'Advanced'."},
+      starter:"WITH tiers AS (\n  SELECT id, username,\n    CASE WHEN level < 8 THEN 'Beginner' WHEN level <= 15 THEN 'Intermediate' ELSE 'Advanced' END AS tier\n  FROM players\n)\nSELECT username, tier FROM tiers WHERE tier = ", reference:"WITH tiers AS (SELECT id, username, CASE WHEN level < 8 THEN 'Beginner' WHEN level <= 15 THEN 'Intermediate' ELSE 'Advanced' END AS tier FROM players) SELECT username, tier FROM tiers WHERE tier = 'Advanced';",
+      hint:{ja:'CTE の中に CASE 式を書けます。外側では WHERE tier = \'Advanced\' で絞り込むだけです。', en:"A CASE expression can live inside a CTE. The outer query just filters with WHERE tier = 'Advanced'."} },
+    { id:'l13-c7', prompt:{ja:'l12-c7 のジャンル別ランキングを、サブクエリの代わりに CTE（ranked）で書き直し、rnk が1の行だけを取得してください。', en:"Rewrite l12-c7's per-genre ranking using a CTE (ranked) instead of a subquery, then select only the rows where rnk is 1."},
+      starter:'WITH ranked AS (\n  SELECT title, genre, price,\n    RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS rnk\n  FROM games\n)\nSELECT title, genre, price FROM ranked WHERE ', reference:'WITH ranked AS (SELECT title, genre, price, RANK() OVER (PARTITION BY genre ORDER BY price DESC) AS rnk FROM games) SELECT title, genre, price FROM ranked WHERE rnk = 1;',
+      hint:{ja:'ウィンドウ関数を CTE の中で計算し、外側で WHERE rnk = 1 に絞り込みます。同じ結果でもサブクエリより読みやすくなります。', en:'Compute the window function inside the CTE, then filter with the outer WHERE rnk = 1 — same result as l12-c7, more readable.'} },
+    { id:'l13-c8', prompt:{ja:'一度も購入されたことがない games を unpurchased という CTE として定義し、そこから title だけを取得してください。', en:'Define a CTE named unpurchased containing games that have never been purchased, then select just the titles from it.'},
+      starter:'WITH unpurchased AS (\n  SELECT id, title FROM games WHERE id NOT IN (SELECT game_id FROM purchases)\n)\nSELECT title FROM ', reference:'WITH unpurchased AS (SELECT id, title FROM games WHERE id NOT IN (SELECT game_id FROM purchases)) SELECT title FROM unpurchased;',
+      hint:{ja:'SELECT title FROM unpurchased; です。', en:'SELECT title FROM unpurchased;'} },
+    { id:'l13-c9', prompt:{ja:'country ごとの players 人数を country_counts という CTE で定義し（列名 n）、n が1より多い country だけを取得してください。', en:'Define a CTE named country_counts with the player count per country (column n), then select only the countries where n is above 1.'},
+      starter:'WITH country_counts AS (\n  SELECT country, COUNT(*) AS n FROM players GROUP BY country\n)\nSELECT country, n FROM country_counts WHERE ', reference:'WITH country_counts AS (SELECT country, COUNT(*) AS n FROM players GROUP BY country) SELECT country, n FROM country_counts WHERE n > 1;',
+      hint:{ja:'WHERE n > 1 です。', en:'WHERE n > 1.'} },
+    { id:'l13-c10', prompt:{ja:'player_id ごとの合計支払額を spend という CTE で定義し、その最大値を maxspend という2つ目の CTE で求め、最も多く使った player の username と合計額を取得してください（CTE同士の結合）。', en:'Define a CTE named spend with total spend per player_id, a second CTE named maxspend with the highest total, then find the top-spending player\'s username and total (joining two CTEs together).'},
+      starter:'WITH spend AS (\n  SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id\n),\nmaxspend AS (\n  SELECT MAX(total) AS m FROM spend\n)\nSELECT players.username, spend.total\nFROM players\nINNER JOIN spend ON players.id = spend.player_id, maxspend\nWHERE spend.total = ', reference:'WITH spend AS (SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id), maxspend AS (SELECT MAX(total) AS m FROM spend) SELECT players.username, spend.total FROM players INNER JOIN spend ON players.id = spend.player_id, maxspend WHERE spend.total = maxspend.m;', checkColumnNames:true,
+      hint:{ja:'WHERE spend.total = maxspend.m で、合計額が最大値と一致する1人だけに絞り込みます。', en:'WHERE spend.total = maxspend.m narrows it down to the one player whose total matches the maximum.'} }
+  ]
+},
+{
+  id:'l14', keywords:'Mixed Review — JOIN + GROUP BY + CASE + Window + CTE',
+  title:{ja:'総合演習：すべてを組み合わせる', en:'Mixed Review: Bringing It All Together'},
+  why:{
+    ja:'実際の分析クエリは、ここまで学んだテクニックを1つずつではなく、組み合わせて使います。JOIN でテーブルをつなぎ、GROUP BY と集計関数で要約し、CASE でラベル付けし、ウィンドウ関数やCTEで読みやすく整理する——これらを1つのクエリの中で自在に組み合わせられるようになれば、実務レベルのSQLに近づいたと言えます。この最終ミッションは、そのための総合演習です。',
+    en:'Real analytical queries rarely use one technique at a time — they combine everything you\'ve learned. JOIN tables together, summarize with GROUP BY and aggregates, label rows with CASE, and organize it all cleanly with window functions or CTEs. Being able to freely combine these inside a single query is what separates textbook SQL from the SQL used in real analysis. This final mission is comprehensive practice for exactly that.'
+  },
+  how:{
+    ja:'新しい構文はありません。ここまでのミッションで学んだ SELECT・WHERE・JOIN・GROUP BY・HAVING・CASE・サブクエリ・ウィンドウ関数・CTE を、1つのクエリの中で必要な分だけ組み合わせます。複雑に見えたら、まず「どのテーブルが必要か」「どう集計したいか」「最後にどう絞り込み・並べたいか」の順に分解して考えると書きやすくなります。',
+    en:'No new syntax here. You\'ll combine SELECT, WHERE, JOIN, GROUP BY, HAVING, CASE, subqueries, window functions, and CTEs — everything from earlier missions — as needed within a single query. When it looks complex, break it down: which tables do I need, how do I want to summarize them, and how do I want to filter/order the final result?'
+  },
+  example:{ sql:"SELECT games.genre, COUNT(*) AS purchase_count\nFROM purchases\nINNER JOIN games ON purchases.game_id = games.id\nGROUP BY games.genre\nORDER BY purchase_count DESC;", note:{ja:'JOIN と GROUP BY と ORDER BY を組み合わせ、ジャンルごとの購入件数を多い順に表示します。', en:'Combines JOIN, GROUP BY, and ORDER BY to show purchase counts per genre, busiest first.'} },
+  challenges:[
+    { id:'l14-c1', prompt:{ja:'purchases と games を結合し、genre ごとの売上合計（revenue = SUM(price_paid)）を求め、revenue の高い順に並べてください。', en:'Join purchases and games, find total revenue per genre (revenue = SUM(price_paid)), ordered from highest revenue to lowest.'},
+      starter:'SELECT games.genre, SUM(purchases.price_paid) AS revenue\nFROM purchases\nINNER JOIN games ON purchases.game_id = games.id\nGROUP BY games.genre\nORDER BY ', reference:'SELECT games.genre, SUM(purchases.price_paid) AS revenue FROM purchases INNER JOIN games ON purchases.game_id = games.id GROUP BY games.genre ORDER BY revenue DESC;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'JOIN → GROUP BY games.genre → ORDER BY revenue DESC の順に組み立てます。', en:'Build it up: JOIN → GROUP BY games.genre → ORDER BY revenue DESC.'} },
+    { id:'l14-c2', prompt:{ja:'players と purchases を結合し、username ごとの合計支払額（total）を求め、上位3名だけを取得してください（JOIN + GROUP BY + ORDER BY + LIMIT）。', en:"Join players and purchases, find each username's total spend (total), and get just the top 3 (JOIN + GROUP BY + ORDER BY + LIMIT)."},
+      starter:'SELECT players.username, SUM(purchases.price_paid) AS total\nFROM players\nINNER JOIN purchases ON players.id = purchases.player_id\nGROUP BY players.username\nORDER BY total DESC\nLIMIT ', reference:'SELECT players.username, SUM(purchases.price_paid) AS total FROM players INNER JOIN purchases ON players.id = purchases.player_id GROUP BY players.username ORDER BY total DESC LIMIT 3;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'最後に LIMIT 3 を付けます。', en:'Finish with LIMIT 3.'} },
+    { id:'l14-c3', prompt:{ja:'purchases と games を結合し、genre ごとの購入件数（n）を求め、n が3より多い genre だけを取得してください（JOIN + GROUP BY + HAVING）。', en:'Join purchases and games, count purchases per genre (n), and keep only genres where n is above 3 (JOIN + GROUP BY + HAVING).'},
+      starter:'SELECT games.genre, COUNT(*) AS n\nFROM purchases\nINNER JOIN games ON purchases.game_id = games.id\nGROUP BY games.genre\nHAVING ', reference:'SELECT games.genre, COUNT(*) AS n FROM purchases INNER JOIN games ON purchases.game_id = games.id GROUP BY games.genre HAVING COUNT(*) > 3;', checkColumnNames:true,
+      hint:{ja:'HAVING COUNT(*) > 3 です。', en:'HAVING COUNT(*) > 3.'} },
+    { id:'l14-c4', prompt:{ja:'player_id ごとの合計支払額のさらに平均を求め、その平均より多く使った players の username を取得してください（GROUP BY + HAVING + サブクエリの入れ子）。', en:"Find the average of each player's total spend, then get the usernames of players who spent more than that average (nested GROUP BY + HAVING + subquery)."},
+      starter:'SELECT username FROM players\nWHERE id IN (\n  SELECT player_id FROM purchases\n  GROUP BY player_id\n  HAVING SUM(price_paid) > (\n    SELECT AVG(total) FROM (SELECT SUM(price_paid) AS total FROM purchases GROUP BY player_id)\n  )\n', reference:'SELECT username FROM players WHERE id IN (SELECT player_id FROM purchases GROUP BY player_id HAVING SUM(price_paid) > (SELECT AVG(total) FROM (SELECT SUM(price_paid) AS total FROM purchases GROUP BY player_id)));',
+      hint:{ja:'一番内側でplayerごとの合計を計算し、それをさらに平均する入れ子のサブクエリが必要です。落ち着いて内側から組み立てましょう。', en:'You need a subquery nested inside a subquery: first per-player totals, then the average of those totals. Build it from the inside out.'} },
+    { id:'l14-c5', prompt:{ja:'spend という CTE で player_id ごとの合計支払額を求め、players と結合して、total が30より高ければ\'VIP\'、そうでなければ\'Regular\'というラベル（tier）を CASE で付けてください（CTE + JOIN + CASE）。', en:"Using a CTE named spend for total spend per player_id, join it to players and label each with 'VIP' (total over 30) or 'Regular' via CASE (CTE + JOIN + CASE)."},
+      starter:'WITH spend AS (\n  SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id\n)\nSELECT players.username,\n  CASE WHEN spend.total > 30 THEN \'VIP\' ELSE \'Regular\' END AS tier\nFROM players\nINNER JOIN spend ON players.id = ', reference:"WITH spend AS (SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id) SELECT players.username, CASE WHEN spend.total > 30 THEN 'VIP' ELSE 'Regular' END AS tier FROM players INNER JOIN spend ON players.id = spend.player_id;", checkColumnNames:true,
+      hint:{ja:'ON players.id = spend.player_id で結合を閉じます。', en:'Close the join with ON players.id = spend.player_id.'} },
+    { id:'l14-c6', prompt:{ja:'l14-c5 の spend CTE を使って、players を合計支払額の高い順にランキング（RANK）し、rnk 順に並べてください（CTE + ウィンドウ関数）。', en:"Using the same spend CTE as l14-c5, rank players by total spend descending (RANK), ordered by rnk (CTE + window function)."},
+      starter:'WITH spend AS (\n  SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id\n)\nSELECT players.username, spend.total,\n  RANK() OVER (ORDER BY spend.total DESC) AS rnk\nFROM players\nINNER JOIN spend ON players.id = spend.player_id\nORDER BY ', reference:'WITH spend AS (SELECT player_id, SUM(price_paid) AS total FROM purchases GROUP BY player_id) SELECT players.username, spend.total, RANK() OVER (ORDER BY spend.total DESC) AS rnk FROM players INNER JOIN spend ON players.id = spend.player_id ORDER BY rnk;', orderMatters:true, checkColumnNames:true,
+      hint:{ja:'RANK() OVER (ORDER BY spend.total DESC) AS rnk を SELECT に加え、最後に ORDER BY rnk します。', en:'Add RANK() OVER (ORDER BY spend.total DESC) AS rnk to SELECT, then finish with ORDER BY rnk.'} },
+    { id:'l14-c7', prompt:{ja:'games を purchases に LEFT JOIN し、一度も購入されていないゲームの title だけを、title のアルファベット順に取得してください（LEFT JOIN + WHERE IS NULL + ORDER BY）。', en:'LEFT JOIN games to purchases, keep only the titles of games that have never been purchased, ordered alphabetically (LEFT JOIN + WHERE IS NULL + ORDER BY).'},
+      starter:'SELECT games.title\nFROM games\nLEFT JOIN purchases ON games.id = purchases.game_id\nWHERE purchases.id IS NULL\nORDER BY ', reference:'SELECT games.title FROM games LEFT JOIN purchases ON games.id = purchases.game_id WHERE purchases.id IS NULL ORDER BY games.title;', orderMatters:true,
+      hint:{ja:'ORDER BY games.title で締めます。', en:'Finish with ORDER BY games.title.'} },
+    { id:'l14-c8', prompt:{ja:'purchases と games を結合し、genre ごとの平均購入額を求め、全体の平均購入額より高い genre だけを取得してください（JOIN + GROUP BY + HAVING + サブクエリ）。', en:'Join purchases and games, find the average purchase amount per genre, and keep only genres above the OVERALL average purchase amount (JOIN + GROUP BY + HAVING + subquery).'},
+      starter:'SELECT games.genre, AVG(purchases.price_paid) AS avgp\nFROM purchases\nINNER JOIN games ON purchases.game_id = games.id\nGROUP BY games.genre\nHAVING AVG(purchases.price_paid) > (\n  SELECT AVG(price_paid) FROM ', reference:'SELECT games.genre, AVG(purchases.price_paid) AS avgp FROM purchases INNER JOIN games ON purchases.game_id = games.id GROUP BY games.genre HAVING AVG(purchases.price_paid) > (SELECT AVG(price_paid) FROM purchases);', checkColumnNames:true,
+      hint:{ja:'HAVING の中のサブクエリで、全体（全 purchases）の平均を計算します。', en:'The subquery inside HAVING computes the average across ALL purchases, for comparison.'} },
+    { id:'l14-c9', prompt:{ja:'spend という CTE（player_id ごとの合計 total と件数 cnt）を使い、total が30より高い players の username と、cnt が2より多い players の username を、UNION で1つのリストにまとめてください（CTE + UNION）。', en:'Using a CTE named spend (with total and purchase count cnt per player_id), combine the usernames of players spending over 30 with the usernames of players who bought more than 2 games, using UNION (CTE + UNION).'},
+      starter:'WITH spend AS (\n  SELECT player_id, SUM(price_paid) AS total, COUNT(*) AS cnt FROM purchases GROUP BY player_id\n)\nSELECT players.username FROM players INNER JOIN spend ON players.id = spend.player_id WHERE spend.total > 30\nUNION\nSELECT players.username FROM players INNER JOIN spend ON players.id = spend.player_id WHERE spend.cnt > ', reference:'WITH spend AS (SELECT player_id, SUM(price_paid) AS total, COUNT(*) AS cnt FROM purchases GROUP BY player_id) SELECT players.username FROM players INNER JOIN spend ON players.id = spend.player_id WHERE spend.total > 30 UNION SELECT players.username FROM players INNER JOIN spend ON players.id = spend.player_id WHERE spend.cnt > 2;',
+      hint:{ja:'同じ CTE を参照する2つの SELECT を、UNION でつなぎます。', en:'Two SELECTs, each referencing the same CTE, joined with UNION.'} },
+    { id:'l14-c10', prompt:{ja:'最終問題：players を purchases に LEFT JOIN し、username、country、COALESCE で0埋めした合計支払額（total_spent）、そして CASE によるtierラベル（30より多ければ\'VIP\'、0より多ければ\'Regular\'、それ以外は\'Inactive\'）を、total_spent の高い順に取得してください。', en:"Final challenge: LEFT JOIN players to purchases and select username, country, total spend zero-filled with COALESCE (total_spent), and a CASE-based tier label ('VIP' if over 30, 'Regular' if over 0, otherwise 'Inactive'), ordered by total_spent descending."},
+      starter:"SELECT players.username, players.country,\n  COALESCE(SUM(purchases.price_paid), 0) AS total_spent,\n  CASE WHEN COALESCE(SUM(purchases.price_paid),0) > 30 THEN 'VIP'\n       WHEN COALESCE(SUM(purchases.price_paid),0) > 0 THEN 'Regular'\n       ELSE 'Inactive' END AS tier\nFROM players\nLEFT JOIN purchases ON players.id = purchases.player_id\nGROUP BY players.id\nORDER BY ", reference:"SELECT players.username, players.country, COALESCE(SUM(purchases.price_paid), 0) AS total_spent, CASE WHEN COALESCE(SUM(purchases.price_paid),0) > 30 THEN 'VIP' WHEN COALESCE(SUM(purchases.price_paid),0) > 0 THEN 'Regular' ELSE 'Inactive' END AS tier FROM players LEFT JOIN purchases ON players.id = purchases.player_id GROUP BY players.id ORDER BY total_spent DESC;", orderMatters:true, checkColumnNames:true,
+      hint:{ja:'COALESCE(値, 0) は、値が NULL のときだけ 0 に置き換えます（LEFT JOIN で一致しなかった行の SUM は NULL になるため）。最後に ORDER BY total_spent DESC で締めます。', en:'COALESCE(value, 0) substitutes 0 only when value is NULL (which happens because SUM on unmatched LEFT JOIN rows is NULL). Finish with ORDER BY total_spent DESC.'} }
+  ]
+}
+];
+
+const ALL_CHALLENGES = LESSONS.flatMap(l => l.challenges.map(c => ({ ...c, lessonId: l.id, lessonTitle: l.title })));
+
+function shuffleArray(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const STORAGE_KEY = 'sqlquest_progress_v1';
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw){
+      const parsed = JSON.parse(raw);
+      if (!parsed.streak) parsed.streak = { count:0, last:null };
+      return parsed;
+    }
+  }catch(e){}
+  return { lang:'ja', xp:0, completed:{}, streak:{ count:0, last:null } };
+}
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+}
+let state = loadState();
+let db = null;
+let activeLessonId = null;
+const attemptCounts = {};
+let randomPracticeSet = [];
+let randomPracticeCount = 10;
+const RANDOM_PRACTICE_ID = '__random__';
+
+function t(){ return UI[state.lang]; }
+function pick(bi){ return bi[state.lang]; }
+function xpForLevel(level){ return (level-1) * 100; }
+function levelFromXp(xp){ return Math.floor(xp/100) + 1; }
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function updateStreak(){
+  const today = todayStr();
+  const last = state.streak.last;
+  if (last === today) return;
+  if (last){
+    const y = new Date(last + 'T00:00:00');
+    y.setDate(y.getDate() + 1);
+    const expectedNext = `${y.getFullYear()}-${String(y.getMonth()+1).padStart(2,'0')}-${String(y.getDate()).padStart(2,'0')}`;
+    state.streak.count = (expectedNext === today) ? state.streak.count + 1 : 1;
+  } else {
+    state.streak.count = 1;
+  }
+  state.streak.last = today;
+  saveState();
+}
+
+function lessonSolvedCount(lesson){
+  return lesson.challenges.filter(c => state.completed[c.id]).length;
+}
+function lessonIsComplete(lesson){
+  return lessonSolvedCount(lesson) === lesson.challenges.length;
+}
+function lessonIsUnlocked(index){
+  if (index === 0) return true;
+  return lessonIsComplete(LESSONS[index-1]);
+}
+
+/* ============================================================
+   SQL EXECUTION + GRADING
+   ============================================================ */
+function runQuery(sql){
+  const stmt = db.prepare(sql);
+  try{
+    const columns = stmt.getColumnNames();
+    const rows = [];
+    while (stmt.step()){ rows.push(stmt.get()); }
+    return { columns, rows };
+  } finally {
+    stmt.free();
+  }
+}
+
+function stringifyRow(row){
+  return JSON.stringify(row.map(v => v === null ? null : (typeof v === 'number' ? v : String(v))));
+}
+
+function resultsEqual(a, b, opts){
+  opts = opts || {};
+  if (opts.checkColumns){
+    const an = a.columns.map(c => c.toLowerCase());
+    const bn = b.columns.map(c => c.toLowerCase());
+    if (an.length !== bn.length) return false;
+    for (let i=0;i<an.length;i++) if (an[i] !== bn[i]) return false;
+  } else {
+    if (a.columns.length !== b.columns.length) return false;
+  }
+  if (a.rows.length !== b.rows.length) return false;
+  if (opts.orderMatters){
+    for (let i=0;i<a.rows.length;i++){
+      if (stringifyRow(a.rows[i]) !== stringifyRow(b.rows[i])) return false;
+    }
+    return true;
+  }
+  const as = a.rows.map(stringifyRow).sort();
+  const bs = b.rows.map(stringifyRow).sort();
+  for (let i=0;i<as.length;i++) if (as[i] !== bs[i]) return false;
+  return true;
+}
+
+function gradeResult(user, ref, opts){
+  opts = opts || {};
+  const rowCountOk = user.rows.length === ref.rows.length;
+  let valuesOk = false;
+  if (rowCountOk){
+    if (opts.orderMatters){
+      valuesOk = true;
+      for (let i=0;i<user.rows.length;i++){
+        if (stringifyRow(user.rows[i]) !== stringifyRow(ref.rows[i])){ valuesOk = false; break; }
+      }
+    } else {
+      const us = user.rows.map(stringifyRow).sort();
+      const rs = ref.rows.map(stringifyRow).sort();
+      valuesOk = true;
+      for (let i=0;i<us.length;i++){ if (us[i] !== rs[i]){ valuesOk = false; break; } }
+    }
+  }
+  let columnNamesOk = null;
+  if (opts.checkColumns){
+    const un = user.columns.map(c => c.toLowerCase());
+    const rn = ref.columns.map(c => c.toLowerCase());
+    columnNamesOk = un.length === rn.length && un.every((c,i) => c === rn[i]);
+  }
+  const overall = rowCountOk && valuesOk && (columnNamesOk === null || columnNamesOk === true);
+  return { rowCountOk, valuesOk, columnNamesOk, overall };
+}
+
+function renderChecklist(el, grade, checkColumns){
+  const items = [
+    { label: t().checkRun, state: 'pass' },
+    { label: t().checkRows, state: grade.rowCountOk ? 'pass' : 'fail' }
+  ];
+  if (checkColumns){
+    items.push({ label: t().checkCols, state: grade.rowCountOk ? (grade.columnNamesOk ? 'pass' : 'fail') : 'pending' });
+  }
+  items.push({ label: t().checkData, state: grade.rowCountOk ? (grade.valuesOk ? 'pass' : 'fail') : 'pending' });
+  el.innerHTML = items.map(it => {
+    const mark = it.state === 'pass' ? '✓' : (it.state === 'fail' ? '✗' : '–');
+    return `<div class="check-item ${it.state}"><span class="mark">${mark}</span><span>${escapeHtml(it.label)}</span></div>`;
+  }).join('');
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderResultTable(result, limit){
+  if (!result.columns.length){
+    return `<div style="font-family:var(--mono);font-size:12.5px;color:var(--text-faint);">${t().noResult}</div>`;
+  }
+  const rows = typeof limit === 'number' ? result.rows.slice(0, limit) : result.rows;
+  let html = '<div class="result-table-wrap"><table class="result-table"><thead><tr>';
+  result.columns.forEach(c => { html += `<th>${escapeHtml(c)}</th>`; });
+  html += '</tr></thead><tbody>';
+  if (rows.length === 0){
+    html += `<tr><td colspan="${result.columns.length}" style="color:var(--text-faint);font-style:italic;">${t().noResult}</td></tr>`;
+  }
+  rows.forEach(row => {
+    html += '<tr>';
+    row.forEach(v => {
+      if (v === null) html += `<td class="null-val">NULL</td>`;
+      else html += `<td>${escapeHtml(String(v))}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function escapeHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function highlightSql(sql){
+  const kws = ['SELECT','FROM','WHERE','AND','OR','NOT','IN','BETWEEN','LIKE','AS','ORDER BY','GROUP BY','HAVING','DESC','ASC','LIMIT','JOIN','INNER JOIN','LEFT JOIN','ON','IS NULL','IS NOT NULL','DISTINCT','NULL'];
+  let escaped = escapeHtml(sql);
+  kws.sort((a,b) => b.length - a.length).forEach(kw => {
+    const re = new RegExp('\\b' + kw.replace(/ /g,'\\s+') + '\\b', 'gi');
+    escaped = escaped.replace(re, m => `<span class="kw">${m}</span>`);
+  });
+  return escaped;
+}
+
+function renderSidebar(){
+  const sidebar = document.getElementById('sidebar');
+  let html = `<div class="sidebar-heading">${t().lessons}</div>`;
+  LESSONS.forEach((lesson, i) => {
+    const unlocked = lessonIsUnlocked(i);
+    const complete = lessonIsComplete(lesson);
+    const active = lesson.id === activeLessonId;
+    html += `<div class="lesson-row ${active?'active':''} ${!unlocked?'locked':''}" data-lesson="${lesson.id}" ${!unlocked?'title="'+t().locked+'"':''}>
+      <div class="node-col"><div class="node-badge ${complete?'done':''} ${active?'active':''}">${complete ? '✓' : (unlocked ? String(i+1) : '🔒')}</div></div>
+      <div class="lesson-meta">
+        <div class="lesson-title">${escapeHtml(pick(lesson.title))}</div>
+        <div class="lesson-kw">${escapeHtml(lesson.keywords)}</div>
+      </div>
+    </div>`;
+  });
+  html += `<div class="sidebar-divider"></div>`;
+  html += `<div class="random-row ${activeLessonId===RANDOM_PRACTICE_ID?'active':''}" id="random-practice-row">
+    <span class="dice">🎲</span><span class="label">${t().randomPracticeNav}</span>
+  </div>`;
+  html += `<button id="reset-btn">${t().resetBtn}</button>`;
+  sidebar.innerHTML = html;
+
+  sidebar.querySelectorAll('.lesson-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const id = row.getAttribute('data-lesson');
+      const idx = LESSONS.findIndex(l => l.id === id);
+      if (!lessonIsUnlocked(idx)) return;
+      activeLessonId = id;
+      renderSidebar();
+      renderMain();
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+  document.getElementById('random-practice-row').addEventListener('click', () => {
+    activeLessonId = RANDOM_PRACTICE_ID;
+    if (randomPracticeSet.length === 0) generateRandomPractice();
+    renderSidebar();
+    renderMain();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (confirm(t().resetConfirm)){
+      state.xp = 0;
+      state.completed = {};
+      saveState();
+      activeLessonId = LESSONS[0].id;
+      renderHeader();
+      renderSidebar();
+      renderMain();
+    }
+  });
+}
+
+function renderHeader(){
+  document.getElementById('brand-tag').textContent = t().tag;
+  document.getElementById('lang-ja').classList.toggle('active', state.lang === 'ja');
+  document.getElementById('lang-en').classList.toggle('active', state.lang === 'en');
+  const level = levelFromXp(state.xp);
+  document.getElementById('xp-label').textContent = t().lvLabel({level, xp: state.xp});
+  const base = xpForLevel(level);
+  const next = xpForLevel(level+1);
+  const pct = Math.min(100, Math.round(((state.xp - base) / (next - base)) * 100));
+  document.getElementById('xp-fill').style.width = pct + '%';
+  document.getElementById('footer-text').textContent = t().footer;
+  document.getElementById('streak-label').textContent = t().streakLabel(state.streak.count);
+  document.getElementById('cheatsheet-btn-label').textContent = t().cheatsheetBtn;
+  document.getElementById('cheatsheet-title').textContent = t().cheatsheetTitle;
+}
+
+function renderCheatsheet(){
+  const body = document.getElementById('cheatsheet-body');
+  body.innerHTML = CHEATSHEET.map(entry => `
+    <div class="cs-entry">
+      <div class="cs-kw">${escapeHtml(entry.kw)}</div>
+      <div class="cs-syntax">${highlightSql(entry.syntax)}</div>
+      <div class="cs-note">${escapeHtml(pick(entry.note))}</div>
+    </div>
+  `).join('');
+}
+
+function challengeCardHTML(c, indexLabel, topicTitle){
+  const solved = !!state.completed[c.id];
+  const tag = topicTitle ? `<div class="topic-tag">${escapeHtml(topicTitle)}</div>` : '';
+  return `<div class="challenge" data-challenge="${c.id}">
+      <div class="challenge-head">
+        <span class="ch-title">${indexLabel}</span>
+        <span class="ch-status ${solved?'solved':''}">${solved ? t().solved : t().unsolved}</span>
+      </div>
+      <div class="challenge-body">
+        ${tag}
+        <p class="challenge-prompt">${escapeHtml(pick(c.prompt))}</p>
+        <textarea class="sql-input" placeholder="${t().placeholder}" spellcheck="false">${escapeHtml(solved ? c.reference : (c.starter||''))}</textarea>
+        <div class="challenge-controls">
+          <button class="btn primary btn-run">${t().run}</button>
+          <button class="btn ghost btn-hint">${t().hintShow}</button>
+          <button class="btn ghost btn-giveup">${t().giveUp}</button>
+        </div>
+        <div class="hint-box">${escapeHtml(pick(c.hint))}</div>
+        <div class="solution-box"><span>${t().solutionLabel}</span> <code>${escapeHtml(c.reference)}</code></div>
+        <div class="feedback"></div>
+        <div class="check-list"></div>
+        <div class="result-slot"></div>
+      </div>
+    </div>`;
+}
+
+function wireChallengeCard(root, c, onSolved){
+  const card = root.querySelector(`.challenge[data-challenge="${c.id}"]`);
+  if (!card) return;
+  const textarea = card.querySelector('.sql-input');
+  const runBtn = card.querySelector('.btn-run');
+  const hintBtn = card.querySelector('.btn-hint');
+  const giveupBtn = card.querySelector('.btn-giveup');
+  const hintBox = card.querySelector('.hint-box');
+  const solutionBox = card.querySelector('.solution-box');
+  const feedback = card.querySelector('.feedback');
+  const checkList = card.querySelector('.check-list');
+  const resultSlot = card.querySelector('.result-slot');
+  const statusEl = card.querySelector('.ch-status');
+
+  hintBtn.addEventListener('click', () => {
+    const showing = hintBox.classList.toggle('show');
+    hintBtn.textContent = showing ? t().hintHide : t().hintShow;
+  });
+  giveupBtn.addEventListener('click', () => {
+    solutionBox.classList.toggle('show');
+  });
+
+  runBtn.addEventListener('click', () => {
+    const userSql = textarea.value.trim();
+    if (!userSql) return;
+    attemptCounts[c.id] = (attemptCounts[c.id]||0) + 1;
+    let userResult;
+    try{
+      userResult = runQuery(userSql);
+    }catch(e){
+      feedback.className = 'feedback err show';
+      feedback.textContent = t().sqlError + e.message;
+      checkList.innerHTML = `<div class="check-item fail"><span class="mark">✗</span><span>${escapeHtml(t().checkRun)}</span></div>`;
+      resultSlot.innerHTML = '';
+      return;
+    }
+    let refResult;
+    try{
+      refResult = runQuery(c.reference);
+    }catch(e){
+      refResult = { columns: [], rows: [] };
+    }
+    const grade = gradeResult(userResult, refResult, { orderMatters: !!c.orderMatters, checkColumns: !!c.checkColumnNames });
+    const ok = grade.overall;
+    renderChecklist(checkList, grade, !!c.checkColumnNames);
+    resultSlot.innerHTML = `<div style="font-family:var(--mono);font-size:11.5px;color:var(--text-faint);margin-top:10px;">${t().yourRows(userResult.rows.length)}</div>` + renderResultTable(userResult, 12);
+
+    if (ok){
+      feedback.className = 'feedback ok show';
+      feedback.textContent = t().correct;
+      if (!state.completed[c.id]){
+        state.completed[c.id] = true;
+        state.xp += 20;
+        saveState();
+        renderHeader();
+        statusEl.textContent = t().solved;
+        statusEl.classList.add('solved');
+        renderSidebar();
+        if (onSolved) onSolved();
+      }
+    } else {
+      feedback.className = 'feedback err show';
+      feedback.textContent = t().wrongButRan;
+      if (attemptCounts[c.id] >= 3){
+        hintBox.classList.add('show');
+        hintBtn.textContent = t().hintHide;
+      }
+    }
+  });
+}
+
+function generateRandomPractice(){
+  randomPracticeSet = shuffleArray(ALL_CHALLENGES).slice(0, randomPracticeCount);
+}
+
+function renderRandomPractice(){
+  const main = document.getElementById('main');
+  if (randomPracticeSet.length === 0) generateRandomPractice();
+
+  let html = `<div class="lesson-head">
+    <div class="eyebrow">${t().randomPracticeNav}</div>
+    <h1>${t().randomPracticeTitle}</h1>
+  </div>`;
+
+  html += `<div class="block">
+    <p>${escapeHtml(t().randomPracticeDesc(randomPracticeSet.length))}</p>
+    <div class="rp-controls">
+      <span style="font-family:var(--mono);font-size:12px;color:var(--text-faint);">${t().randomPracticeCountLabel}</span>
+      <div class="rp-count-group">
+        ${[5,10,15,20].map(n => `<button class="rp-count-btn ${n===randomPracticeCount?'active':''}" data-count="${n}">${n}</button>`).join('')}
+      </div>
+      <button class="btn primary" id="reshuffle-btn">${t().reshuffleBtn}</button>
+    </div>
+  </div>`;
+
+  randomPracticeSet.forEach((c, ci) => {
+    html += challengeCardHTML(c, `#${ci+1}`, pick(c.lessonTitle));
+  });
+
+  main.innerHTML = html;
+
+  main.querySelectorAll('.rp-count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      randomPracticeCount = parseInt(btn.getAttribute('data-count'), 10);
+      generateRandomPractice();
+      renderRandomPractice();
+    });
+  });
+  document.getElementById('reshuffle-btn').addEventListener('click', () => {
+    generateRandomPractice();
+    renderRandomPractice();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  randomPracticeSet.forEach(c => wireChallengeCard(main, c, null));
+}
+
+function renderMain(){
+  const main = document.getElementById('main');
+
+  if (activeLessonId === RANDOM_PRACTICE_ID){
+    renderRandomPractice();
+    return;
+  }
+
+  const lesson = LESSONS.find(l => l.id === activeLessonId);
+  if (!lesson){ main.innerHTML = ''; return; }
+  const idx = LESSONS.indexOf(lesson);
+
+  let html = `<div class="lesson-head">
+    <div class="eyebrow">${t().lessons} ${String(idx+1).padStart(2,'0')} / ${String(LESSONS.length).padStart(2,'0')}</div>
+    <h1>${escapeHtml(pick(lesson.title))}</h1>
+  </div>`;
+
+  html += `<div class="block"><h3>${t().why}</h3><p>${escapeHtml(pick(lesson.why))}</p></div>`;
+  html += `<div class="block"><h3>${t().how}</h3><p>${pick(lesson.how)}</p></div>`;
+
+  html += `<div class="block">
+    <h3>${t().example}</h3>
+    <p style="color:var(--text-dim);">${escapeHtml(pick(lesson.example.note))}</p>
+    <div class="example-sql">${highlightSql(lesson.example.sql)}</div>
+    <button class="run-example-btn" id="run-example">${t().runExample}</button>
+    <div id="example-result"></div>
+  </div>`;
+
+  if (lessonIsComplete(lesson)){
+    html += `<div class="lesson-complete-banner">${idx === LESSONS.length-1 ? t().allComplete : t().lessonComplete}</div>`;
+  }
+
+  lesson.challenges.forEach((c, ci) => {
+    html += challengeCardHTML(c, t().challenge(ci+1), null);
+  });
+
+  main.innerHTML = html;
+
+  const exBtn = document.getElementById('run-example');
+  if (exBtn){
+    exBtn.addEventListener('click', () => {
+      try{
+        const result = runQuery(lesson.example.sql);
+        document.getElementById('example-result').innerHTML = renderResultTable(result, 8);
+      }catch(e){
+        document.getElementById('example-result').innerHTML =
+          `<div class="feedback err show">${t().sqlError}${escapeHtml(e.message)}</div>`;
+      }
+    });
+  }
+
+  lesson.challenges.forEach(c => {
+    wireChallengeCard(main, c, () => {
+      if (lessonIsComplete(lesson)) renderMain();
+    });
+  });
+}
+
+/* ============================================================
+   LANGUAGE TOGGLE
+   ============================================================ */
+document.getElementById('lang-ja').addEventListener('click', () => {
+  if (state.lang === 'ja') return;
+  state.lang = 'ja'; saveState();
+  renderHeader(); renderSidebar(); renderMain(); renderCheatsheet();
+});
+document.getElementById('lang-en').addEventListener('click', () => {
+  if (state.lang === 'en') return;
+  state.lang = 'en'; saveState();
+  renderHeader(); renderSidebar(); renderMain(); renderCheatsheet();
+});
+
+document.getElementById('cheatsheet-btn').addEventListener('click', () => {
+  document.getElementById('cheatsheet-overlay').classList.add('show');
+  document.getElementById('cheatsheet-drawer').classList.add('show');
+});
+function closeCheatsheet(){
+  document.getElementById('cheatsheet-overlay').classList.remove('show');
+  document.getElementById('cheatsheet-drawer').classList.remove('show');
+}
+document.getElementById('cheatsheet-close').addEventListener('click', closeCheatsheet);
+document.getElementById('cheatsheet-overlay').addEventListener('click', closeCheatsheet);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function boot(){
+  updateStreak();
+  activeLessonId = LESSONS.find((l,i) => !lessonIsComplete(l))?.id || LESSONS[0].id;
+  renderHeader();
+  renderSidebar();
+  renderMain();
+  renderCheatsheet();
+}
+
+initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}` })
+  .then(SQL => {
+    db = new SQL.Database();
+    db.run(SCHEMA_SQL);
+    boot();
+  })
+  .catch(err => {
+    document.getElementById('main').innerHTML =
+      `<div class="loading-screen"><div>${t().loadError}</div><div style="color:var(--text-faint);font-size:11.5px;">${escapeHtml(String(err))}</div></div>`;
+  });
+
+})();
+</script>
+</body>
+</html>
