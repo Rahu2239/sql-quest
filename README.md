@@ -1,6 +1,6 @@
 # SQL QUEST
 
-ブラウザだけで動く、日英対応のSQL学習ゲームです。sql.js（ブラウザ内SQLite）で実際にクエリを実行して採点します。
+ブラウザだけで動く、SQL学習ゲームです。sql.js（ブラウザ内SQLite）で実際にクエリを実行して採点します。
 A bilingual (JA/EN) SQL learning game that runs entirely in the browser. Queries run on real SQLite via sql.js.
 
 ## 特徴 / Features
